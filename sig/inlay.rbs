@@ -27,6 +27,7 @@ module Inlay
   def self.displayable?: (untyped object) -> bool
   def self.protocol: () -> Symbol
   def self.show: (untyped object, ?width: Integer?, ?height: Integer?, ?scale: Symbol, ?protocol: Symbol?) -> String
+  def self.show_result: (untyped object, ?protocol: Symbol?) -> String?
   def self.play: (untyped object, ?loops: Integer, ?width: Integer?, ?height: Integer?, ?scale: Symbol, ?protocol: Symbol?) -> String
   def self.irb_install!: () -> bool
   def self.irb_uninstall!: () -> (bool | nil)

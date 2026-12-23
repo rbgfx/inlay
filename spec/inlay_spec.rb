@@ -324,6 +324,18 @@ RSpec.describe Inlay do
     expect(described_class.normalize(animation).delays).to eq([Rational(1, 10), Rational(1, 2)])
   end
 
+  it "draws an Inkplot chart without encoding it as PNG" do
+    picture = image
+    stub_const("Inkplot", Module.new)
+    stub_const("Inkplot::Chart", Class.new do
+      define_method(:to_inlay) { { svg: "<svg/>", png: -> { raise "encoded" } } }
+      define_method(:to_image) { picture }
+    end)
+
+    expect(described_class.show(Inkplot::Chart.new)).to eq("#<Inkplot::Chart 2x1>")
+    expect(described_class.normalize(Inkplot::Chart.new).svg).to eq("<svg/>")
+  end
+
   it "registers user adapters" do
     klass = Class.new
     adapter = proc { image }
@@ -344,6 +356,19 @@ RSpec.describe Inlay do
     expect { described_class.irb_uninstall! }.to change { IRB.conf[:INSPECT_MODE] }.to(original)
     described_class.irb_install!
     expect(described_class.irb_install!).to be(true)
+  end
+
+  it "converts a result once at the prompt" do
+    require "inlay/irb"
+    conversions = 0
+    picture = image
+    result = Object.new
+    result.define_singleton_method(:to_inlay) { conversions += 1; picture }
+    output = +""
+    Inlay::IRBIntegration.wrapper.inspect_value(result, output, colorize: false)
+
+    expect(output).to eq("#<Object 2x1>")
+    expect(conversions).to eq(1)
   end
 
   it "summarizes images inside arrays and objects at the prompt" do

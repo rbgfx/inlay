@@ -34,8 +34,7 @@ module Inlay
         @wrapper = IRB::Inspector.new(lambda do |value, output = nil, colorize: true|
           inspect_original = -> { output ? @original.inspect_value(value, output, colorize: colorize) : @original.inspect_value(value) }
           begin
-            if Inlay.displayable?(value)
-              summary = Inlay.show(value, protocol: @protocol)
+            if (summary = Inlay.show_result(value, protocol: @protocol))
               output ? output << summary : summary
             else
               inspect_original.call

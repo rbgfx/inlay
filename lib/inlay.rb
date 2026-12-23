@@ -30,8 +30,7 @@ module Inlay
     end
 
     def displayable?(object)
-      normalized = normalize(object)
-      !!(normalized.image || normalized.svg || normalized.png || normalized.frames)
+      normalize(object).displayable?
     rescue StandardError
       false
     end
@@ -50,13 +49,13 @@ module Inlay
     end
 
     def show(object, width: nil, height: nil, scale: :auto, protocol: nil)
-      normalized = normalize(object, allow_path: true)
-      image = Normalizer.terminal_image(normalized)
-      normalized.image ||= image
-      summary = Summary.call(object, normalized)
-      return summary unless image && TerminalOutput.write(image, width: width, height: height, scale: scale, protocol: protocol)
+      draw(object, normalize(object, allow_path: true), width: width, height: height, scale: scale, protocol: protocol)
+    end
 
-      summary
+    # Shows a result at a prompt. Returns nil for an object that is not displayable.
+    def show_result(object, protocol: nil)
+      normalized = normalize(object)
+      draw(object, normalized, protocol: protocol) if normalized.displayable?
     end
 
     def play(object, loops: 1, width: nil, height: nil, scale: :auto, protocol: nil)
@@ -67,6 +66,15 @@ module Inlay
       raise ArgumentError, "object has no animation frames" unless normalized.frames
 
       TerminalOutput.play(normalized.frames, fps: normalized.fps, delays: normalized.delays, loops: loops, width: width, height: height, scale: scale, protocol: protocol)
+      Summary.call(object, normalized)
+    end
+
+    private
+
+    def draw(object, normalized, **options)
+      image = Normalizer.terminal_image(normalized)
+      normalized.image ||= image
+      TerminalOutput.write(image, **options) if image
       Summary.call(object, normalized)
     end
   end

@@ -15,7 +15,7 @@ module Inlay
         @original = Pry.config.print
         @wrapper = proc do |output, value, pry_instance|
           begin
-            value = Inlay.show(value) if Inlay.displayable?(value)
+            value = Inlay.show_result(value) || value
           rescue StandardError
             # Preserve Pry's configured printer if image rendering fails.
           end

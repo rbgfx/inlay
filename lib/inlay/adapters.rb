@@ -9,7 +9,10 @@ module Inlay
         bytes = texture.data.flat_map { |color| [color.r, color.g, color.b, color.a] }.pack("C*")
         Tessel::Image.from_rgba(texture.width, texture.height, bytes)
       end,
-      "Inkplot::Chart" => ->(chart) { chart.to_inlay },
+      "Inkplot::Chart" => lambda do |chart|
+        # An image saves encoding and decoding the chart as PNG.
+        chart.respond_to?(:to_image) ? chart.to_inlay.merge(png: -> { chart.to_image }) : chart.to_inlay
+      end,
       "Gesso::Sketch" => ->(sketch) { sketch.canvas },
       "Retouch::Pipeline" => ->(pipeline) { pipeline.to_image },
       "Flipbook::Animation" => ->(animation) { { frames: animation.frames, delays: animation.delays } }
