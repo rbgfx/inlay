@@ -165,6 +165,33 @@ RSpec.describe Inlay do
     expect(Inlay.show({ frames: [image, image], fps: 12 }, protocol: :kitty)).to eq("#<Hash 2x1 frames=2>")
   end
 
+  it "plays animation frames in place and leaves the cursor below them" do
+    frames = [[255, 0, 0, 255], [0, 0, 255, 255]].map { |color| Tessel::Image.new(1, 4, fill: color) }
+    output = Class.new(StringIO) { def tty? = true }.new
+    played = Inlay::TerminalOutput.play(frames, fps: 1000, loops: 2, width: 1, height: 4, protocol: :blocks, output: output, env: {})
+
+    expect(played).to be(true)
+    expect(output.string).to start_with("\e[?25l\n\n\e[2A\e7\e8")
+    expect(output.string.scan(/38;2;(\d+);0;(\d+)/).each_slice(2).map(&:first)).to eq([%w[255 0], %w[0 255]] * 2)
+    expect(output.string).to end_with("\e8\e[1B\r\n\e[?25h")
+  end
+
+  it "restores the cursor when animation playback is interrupted" do
+    output = Class.new(StringIO) { def tty? = true }.new
+    allow(Inlay::TerminalOutput).to receive(:sleep).and_raise(Interrupt)
+
+    expect do
+      Inlay::TerminalOutput.play([image], fps: 1, protocol: :kitty, output: output, env: {})
+    end.to raise_error(Interrupt)
+    expect(output.string).to end_with("\e[?25h")
+  end
+
+  it "summarizes a played animation and rejects still images" do
+    expect(described_class.play({ frames: [image, image], fps: 12 })).to eq("#<Hash 2x1 frames=2>")
+    expect { described_class.play(image) }.to raise_error(ArgumentError, /frames/)
+    expect { described_class.play({ frames: [image], fps: 12 }, loops: 0) }.to raise_error(ArgumentError, /loops/)
+  end
+
   it "provides the optional Kernel helper" do
     require "inlay/kernel"
 

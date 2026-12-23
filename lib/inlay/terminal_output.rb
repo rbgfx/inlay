@@ -15,10 +15,7 @@ module Inlay
 
     def write(image, width: nil, height: nil, scale: :auto, protocol: nil, output: $stdout, env: ENV)
       selected = (protocol || self.protocol(output: output, env: env)).to_sym
-      return false unless enabled?(output: output, env: env) && selected != :none
-      return false if selected == :blocks && env.key?("NO_COLOR")
-      return false if image.width * image.height > Inlay.config.max_pixels
-      return false if image.width.zero? || image.height.zero?
+      return false unless drawable?(image, selected, output: output, env: env)
 
       image = Sizer.fit(image, width: width, height: height, scale: scale, protocol: selected, env: env)
       encoded = encode(image, selected, kitty_id: next_kitty_id)
@@ -28,6 +25,51 @@ module Inlay
       output.write("\n")
       true
     end
+
+    def play(frames, fps:, loops: 1, width: nil, height: nil, scale: :auto, protocol: nil, output: $stdout, env: ENV)
+      selected = (protocol || self.protocol(output: output, env: env)).to_sym
+      return false unless frames.all? { |frame| drawable?(frame, selected, output: output, env: env) }
+
+      kitty_id = next_kitty_id
+      encoded = Hash.new do |cache, index|
+        frame = Sizer.fit(frames[index], width: width, height: height, scale: scale, protocol: selected, env: env)
+        cache[index] = [encode(frame, selected, kitty_id: kitty_id), rows(frame, selected, env: env)]
+      end
+      return false unless encoded[0].first
+
+      rows = encoded[0].last
+      output.write("\e[?25l#{"\n" * rows}\e[#{rows}A\e7")
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      begin
+        loops.times do
+          frames.each_index do |index|
+            output.write("\e8#{encoded[index].first}")
+            output.flush
+            now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+            deadline = [deadline + 1.0 / fps, now].max
+            sleep(deadline - now)
+          end
+        end
+      ensure
+        output.write("\e8#{"\e[#{rows - 1}B" if rows > 1}\r\n\e[?25h")
+        output.flush
+      end
+      true
+    end
+
+    def drawable?(image, protocol, output:, env:)
+      return false unless enabled?(output: output, env: env) && protocol != :none
+      return false if protocol == :blocks && env.key?("NO_COLOR")
+
+      (1..Inlay.config.max_pixels).cover?(image.width * image.height)
+    end
+    private_class_method :drawable?
+
+    def rows(image, protocol, env:)
+      cell_height = protocol == :blocks ? 2 : Termvas::Terminal.new(alt_screen: false, env: env).cell_size.last
+      (image.height.to_f / cell_height).ceil
+    end
+    private_class_method :rows
 
     # Termvas positions some frames at the top left of the screen, but a prompt needs them at the cursor.
     def encode(image, protocol, kitty_id:)

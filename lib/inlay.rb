@@ -58,5 +58,16 @@ module Inlay
 
       summary
     end
+
+    def play(object, loops: 1, width: nil, height: nil, scale: :auto, protocol: nil)
+      loops = Integer(loops)
+      raise ArgumentError, "loops must be positive" unless loops.positive?
+
+      normalized = normalize(object)
+      raise ArgumentError, "object has no animation frames" unless normalized.frames
+
+      TerminalOutput.play(normalized.frames, fps: normalized.fps, loops: loops, width: width, height: height, scale: scale, protocol: protocol)
+      Summary.call(object, normalized)
+    end
   end
 end

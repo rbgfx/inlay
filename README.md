@@ -57,6 +57,12 @@ Inlay.show(image, width: 40)
 Inlay.config.max_rows = 30
 ```
 
+`Inlay.show` displays the first frame of an animation. `Inlay.play` plays all of them in place:
+
+```ruby
+Inlay.play({ frames: images, fps: 12 }, loops: 3)
+```
+
 To install the short `inlay(value)` helper, require `inlay/kernel`. Explicit calls accept image paths; ordinary returned strings are never treated as paths.
 
 Objects can implement `to_inlay` and return a `Tessel::Image`, `{ png: bytes }`, `{ svg: markup, png: -> { bytes } }`, or `{ frames: images, fps: number }`. Custom object types can also be registered:
