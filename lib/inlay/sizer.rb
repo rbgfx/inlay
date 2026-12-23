@@ -12,7 +12,8 @@ module Inlay
       terminal = Termvas::Terminal.new(input: $stdout, alt_screen: false, env: env)
       terminal_columns, terminal_rows = terminal.size
       columns ||= terminal_columns
-      rows ||= terminal_rows
+      # The summary and the next prompt take a line each, which would scroll the top of a taller image away.
+      rows ||= [terminal_rows - 2, 1].max
       block_pixels = protocol.to_sym == :blocks
       cell_width, cell_height = terminal.cell_size
       available_width = columns * (block_pixels ? 1 : cell_width)

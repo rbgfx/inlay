@@ -63,7 +63,7 @@ RSpec.describe Inlay do
 
     blocks = Inlay::Sizer.fit(large_image, scale: :fit, protocol: :blocks, env: env)
     kitty = Inlay::Sizer.fit(large_image, scale: :fit, protocol: :kitty, env: env)
-    expect([blocks.width, blocks.height]).to eq([48, 48])
+    expect([blocks.width, blocks.height]).to eq([44, 44])
     expect([kitty.width, kitty.height]).to eq([100, 100])
 
     oversized_cells = { "COLUMNS" => "80", "LINES" => "24", "TERMVAS_CELL_WIDTH" => "4096", "TERMVAS_CELL_HEIGHT" => "4096" }
