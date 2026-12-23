@@ -67,7 +67,7 @@ Inlay.register(MySurface) { |surface| surface.to_tessel_image }
 
 ## Configuration
 
-`Inlay.config.enabled` toggles terminal rendering. `max_rows` caps terminal height and `max_pixels` limits decoded and displayed input size. Small images (up to 32×32) are enlarged with nearest-neighbor scaling; larger images are reduced with alpha-aware area averaging. Set `INLAY=off` to disable terminal output for a process.
+`Inlay.config.enabled` toggles terminal rendering. `max_rows` caps terminal height and `max_pixels` limits decoded and displayed input size. Small images (up to 32×32) are enlarged with nearest-neighbor scaling; larger images are reduced with alpha-aware area averaging. `background` is the color behind transparent pixels in half-block and Sixel output (black by default); set it to `"#ffffff"` on a light terminal. Set `INLAY=off` to disable terminal output for a process.
 
 ## Development
 

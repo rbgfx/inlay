@@ -57,8 +57,7 @@ module Inlay
     private_class_method :from_value
 
     def from_path(value)
-      bytes = value.is_a?(Pathname) ? File.binread(value) : String(value)
-      Normalized.new(image: Tessel.decode(bytes, max_pixels: Inlay.config.max_pixels))
+      Normalized.new(image: Tessel.decode(File.binread(value), max_pixels: Inlay.config.max_pixels))
     end
     private_class_method :from_path
 

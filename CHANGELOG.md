@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Draw half-block and iTerm2 images at the cursor instead of over the top left of the screen.
+- Composite transparent pixels in half-block and Sixel output, and add `Inlay.config.background` to choose the color behind them.
+- Load images from path strings, which previously raised an unknown-format error.
+- Start Kitty image identifiers at a random number so that a new session does not replace images from an earlier one.
 - Reduce large images for display about 35% faster.
 
 ## [0.2.2] - 2026-09-26

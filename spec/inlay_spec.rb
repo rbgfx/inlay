@@ -86,6 +86,40 @@ RSpec.describe Inlay do
     end
   end
 
+  it "draws at the cursor instead of the top left of the screen" do
+    %i[blocks kitty iterm2 sixel].each do |protocol|
+      output = Class.new(StringIO) { def tty? = true }.new
+      Inlay::TerminalOutput.write(image, width: 2, height: 2, protocol: protocol, output: output, env: {})
+      expect(output.string).not_to include("\e[H")
+      expect(output.string.scan("\n").length).to eq(1)
+    end
+  end
+
+  it "composites transparent pixels over the configured background" do
+    background = Inlay.config.background
+    pixels = Tessel::Image.from_rgba(1, 2, [255, 255, 255, 0, 200, 0, 0, 128].pack("C*"))
+    output = Class.new(StringIO) { def tty? = true }.new
+    options = { width: 1, height: 2, protocol: :blocks, output: output, env: {} }
+
+    Inlay::TerminalOutput.write(pixels, **options)
+    expect(output.string).to start_with("\e[38;2;0;0;0m\e[48;2;100;0;0m")
+    output.truncate(output.rewind)
+    Inlay.config.background = "#ffffff"
+    Inlay::TerminalOutput.write(pixels, **options)
+    expect(output.string).to start_with("\e[38;2;255;255;255m\e[48;2;227;127;127m")
+    expect { Inlay.config.background = "white" }.to raise_error(ArgumentError)
+  ensure
+    Inlay.config.background = background
+  end
+
+  it "shows an image from a path string" do
+    Tempfile.create(["inlay", ".png"]) do |file|
+      File.binwrite(file.path, Tessel::PNG.encode(image))
+
+      expect(described_class.normalize(file.path, allow_path: true).image.bytes).to eq(image.bytes)
+    end
+  end
+
   it "does not send empty images to terminal encoders" do
     output = Class.new(StringIO) { def tty? = true }.new
     empty = Tessel::Image.from_rgba(0, 1, "")
