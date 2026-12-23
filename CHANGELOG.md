@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Display images in `binding.irb` sessions when the script itself requires `inlay/irb`.
 - Summarize images inside arrays, hashes, and objects at the IRB and Pry prompts instead of listing every pixel byte.
 - Fit images to the terminal they are drawn on when standard input is redirected, and stop raising an error when it is a socket.
 - Add `Inlay.play` to play animations in the terminal.

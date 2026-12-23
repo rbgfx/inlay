@@ -6,6 +6,14 @@ require "irb/inspector"
 
 module Inlay
   module IRBIntegration
+    # IRB resets its inspector when a session starts after this file is loaded, as binding.irb does.
+    module Setup
+      def setup(...)
+        super.tap { IRBIntegration.install if IRBIntegration.wrapper }
+      end
+    end
+    private_constant :Setup
+
     class << self
       attr_reader :original, :wrapper
 
@@ -15,6 +23,7 @@ module Inlay
         return false unless selected
 
         Tessel::Image.include(ImageInspection)
+        IRB.singleton_class.prepend(Setup)
         unless @wrapper && mode.equal?(@wrapper)
           @original = selected
           @original.init

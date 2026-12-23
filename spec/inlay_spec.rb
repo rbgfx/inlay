@@ -286,6 +286,12 @@ RSpec.describe Inlay do
     described_class.irb_install!
   end
 
+  it "stays installed when a session starts after loading" do
+    script = 'require "inlay/irb"; IRB.setup(nil, argv: ["-f"]); exit IRB.conf[:INSPECT_MODE].equal?(Inlay::IRBIntegration.wrapper)'
+
+    expect(system(Gem.ruby, "-I#{File.expand_path("../lib", __dir__)}", "-e", script)).to be(true)
+  end
+
   it "caches the terminal protocol when the IRB integration is installed" do
     require "inlay/irb"
     allow(Inlay::TerminalOutput).to receive(:protocol).and_return(:kitty)

@@ -25,6 +25,15 @@ image = Tessel.read("brick.png").scale_nearest(64, 64)
 image
 ```
 
+To look at images while you debug, require it in the script and stop at a breakpoint:
+
+```ruby
+require "inlay/irb"
+
+image = render_frame
+binding.irb
+```
+
 Pry uses the same integration style:
 
 ```ruby
