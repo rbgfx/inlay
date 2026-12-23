@@ -7,7 +7,8 @@ module Inlay
     def protocol(output: $stdout, env: ENV)
       return :none unless enabled?(output: output, env: env)
 
-      selected = Termvas::Detector.protocol(env)
+      # Kitty's variable survives inside tmux, which drops image sequences unless it is configured to pass them.
+      selected = env.key?("TMUX") && !env.key?("TERMVAS_PROTOCOL") ? :blocks : Termvas::Detector.protocol(env)
       return :none if selected == :blocks && env.key?("NO_COLOR")
 
       selected
