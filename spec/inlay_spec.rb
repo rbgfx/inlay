@@ -174,6 +174,49 @@ RSpec.describe Inlay do
     Inlay.config.max_pixels = max_pixels
   end
 
+  context "with an image over the display limit" do
+    let(:red_and_blue) { [255, 0, 0, 255, 0, 0, 255, 255].pack("C*") * 600 * 500 }
+    let(:large) { Tessel::Image.from_rgba(1200, 1000, red_and_blue + [0, 255, 0, 255].pack("C*") * 1200 * 500) }
+
+    after { Inlay.instance_variable_set(:@config, nil) }
+
+    it "shows a reduced image" do
+      output = Class.new(StringIO) { def tty? = true }.new
+      fitted = Inlay::Sizer.fit(large, width: 12, height: 10)
+
+      expect([fitted.width, fitted.height]).to eq([12, 10])
+      expect(fitted.bytes.bytes.each_slice(4).to_a).to eq([[128, 0, 128, 255]] * 60 + [[0, 255, 0, 255]] * 60)
+      expect(Inlay::TerminalOutput.write(large, protocol: :blocks, output: output, env: {})).to be(true)
+      expect(output.string).to include("\e[38;2;128;0;128m", "\e[38;2;0;255;0m")
+    end
+
+    it "averages transparent pixels by their alpha" do
+      transparent = Tessel::Image.from_rgba(1200, 1000, [255, 0, 0, 255, 0, 0, 255, 0].pack("C*") * 600 * 1000)
+
+      expect(Inlay::Sizer.fit(transparent, width: 12, height: 10).bytes.bytes.each_slice(4).uniq).to eq([[255, 0, 0, 128]])
+    end
+
+    it "reads it from a path unless it exceeds the source limit" do
+      Tempfile.create(["inlay", ".ppm"]) do |file|
+        large.write(file.path)
+
+        expect(Inlay.show(file.path)).to eq("#<String 1200x1000>")
+        Inlay.config.max_source_pixels = 1_199_999
+        expect { Inlay.show(file.path) }.to raise_error(Tessel::LimitError)
+      end
+      expect(Inlay::TerminalOutput.write(large, protocol: :blocks, output: Class.new(StringIO) { def tty? = true }.new, env: {})).to be(false)
+    end
+
+    it "keeps a lowered pixel limit in force for the source" do
+      Inlay.config.max_pixels = 1_000
+
+      expect(Inlay.config.max_source_pixels).to eq(1_000)
+      Inlay.config.max_pixels = 50_000_000
+      expect(Inlay.config.max_source_pixels).to eq(50_000_000)
+      expect { Inlay.config.max_source_pixels = 0 }.to raise_error(ArgumentError)
+    end
+  end
+
   it "assigns each Kitty transmission a new image identifier" do
     output = Class.new(StringIO) { def tty? = true }.new
     2.times { Inlay::TerminalOutput.write(image, width: 2, height: 1, protocol: :kitty, output: output, env: {}) }

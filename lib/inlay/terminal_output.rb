@@ -62,7 +62,7 @@ module Inlay
       return false unless enabled?(output: output, env: env) && protocol != :none
       return false if protocol == :blocks && env.key?("NO_COLOR")
 
-      (1..Inlay.config.max_pixels).cover?(image.width * image.height)
+      (1..Inlay.config.max_source_pixels).cover?(image.width * image.height)
     end
     private_class_method :drawable?
 

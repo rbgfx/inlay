@@ -66,13 +66,19 @@ Inlay.show(image, width: 40)
 Inlay.config.max_rows = 30
 ```
 
+Images larger than the terminal, such as screenshots, are reduced to fit. Explicit calls also accept a path:
+
+```ruby
+Inlay.show("screenshot.png")
+```
+
 `Inlay.show` displays the first frame of an animation. `Inlay.play` plays all of them in place:
 
 ```ruby
 Inlay.play({ frames: images, fps: 12 }, loops: 3)
 ```
 
-To install the short `inlay(value)` helper, require `inlay/kernel`. Explicit calls accept image paths; ordinary returned strings are never treated as paths.
+To install the short `inlay(value)` helper, require `inlay/kernel`. Ordinary strings returned at a prompt are never treated as paths.
 
 Objects can implement `to_inlay` and return a `Tessel::Image`, `{ png: bytes }`, `{ svg: markup, png: -> { bytes } }`, or `{ frames: images, fps: number }`. Custom object types can also be registered:
 
@@ -82,7 +88,7 @@ Inlay.register(MySurface) { |surface| surface.to_tessel_image }
 
 ## Configuration
 
-`Inlay.config.enabled` toggles terminal rendering. `max_rows` caps terminal height and `max_pixels` limits decoded and displayed input size. Small images (up to 32×32) are enlarged with nearest-neighbor scaling; larger images are reduced with alpha-aware area averaging. `background` is the color behind transparent pixels in half-block and Sixel output (black by default); set it to `"#ffffff"` on a light terminal. Set `INLAY=off` to disable terminal output for a process.
+`Inlay.config.enabled` toggles terminal rendering. `max_rows` caps terminal height and `max_pixels` caps the displayed size in pixels. `max_source_pixels` protects against huge files: Inlay does not decode or display a larger source image. It is 33,554,432 by default, enough for an 8K screenshot. A `max_pixels` below its default of 1,048,576 also limits the source unless you set `max_source_pixels`. Small images (up to 32×32) are enlarged with nearest-neighbor scaling; larger images are reduced with alpha-aware area averaging. `background` is the color behind transparent pixels in half-block and Sixel output (black by default); set it to `"#ffffff"` on a light terminal. Set `INLAY=off` to disable terminal output for a process.
 
 ## Development
 

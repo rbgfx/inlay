@@ -6,6 +6,7 @@ module Inlay
     attr_accessor enabled: bool
     attr_accessor max_rows: Integer
     attr_accessor max_pixels: Integer
+    attr_accessor max_source_pixels: Integer
     attr_reader background: Array[Integer]
     def background=: (Array[Integer] | String value) -> void
   end

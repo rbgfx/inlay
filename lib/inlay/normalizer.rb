@@ -22,11 +22,11 @@ module Inlay
 
     def terminal_image(normalized)
       return normalized.image if normalized.image
-      return Tessel.decode(normalized.png, max_pixels: Inlay.config.max_pixels) if normalized.png.is_a?(String)
+      return Tessel.decode(normalized.png, max_pixels: Inlay.config.max_source_pixels) if normalized.png.is_a?(String)
       if normalized.png.respond_to?(:call)
         value = normalized.png.call
         return value if value.is_a?(Tessel::Image)
-        return Tessel.decode(value, max_pixels: Inlay.config.max_pixels) if value.is_a?(String)
+        return Tessel.decode(value, max_pixels: Inlay.config.max_source_pixels) if value.is_a?(String)
         return call(value).image
       end
       return call(normalized.frames.first).image if normalized.frames&.any?
@@ -57,7 +57,7 @@ module Inlay
     private_class_method :from_value
 
     def from_path(value)
-      Normalized.new(image: Tessel.decode(File.binread(value), max_pixels: Inlay.config.max_pixels))
+      Normalized.new(image: Tessel.decode(File.binread(value), max_pixels: Inlay.config.max_source_pixels))
     end
     private_class_method :from_path
 
