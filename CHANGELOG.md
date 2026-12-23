@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Reduce large images for display about 35% faster.
+
 ## [0.2.2] - 2026-09-26
 
 - Skip empty images in terminal output.

@@ -38,35 +38,45 @@ module Inlay
 
     def resize_area(image, width, height)
       bytes = image.bytes
+      columns = spans(image.width, width).map { |span| span.map { |source_x, weight| [source_x * 4, weight] } }
       output = String.new(capacity: width * height * 4, encoding: Encoding::BINARY)
-      height.times do |y|
-        top = y * image.height.to_f / height
-        bottom = (y + 1) * image.height.to_f / height
-        width.times do |x|
-          left = x * image.width.to_f / width
-          right = (x + 1) * image.width.to_f / width
+      spans(image.height, height).each do |rows|
+        columns.each do |column|
           alpha = red = green = blue = area = 0.0
-          (top.floor...bottom.ceil).each do |source_y|
-            weight_y = [bottom, source_y + 1].min - [top, source_y].max
-            (left.floor...right.ceil).each do |source_x|
-              weight = weight_y * ([right, source_x + 1].min - [left, source_x].max)
-              offset = (source_y * image.width + source_x) * 4
-              a = bytes.getbyte(offset + 3)
+          rows.each do |source_y, weight_y|
+            row = source_y * image.width * 4
+            column.each do |source_x, weight_x|
+              weight = weight_y * weight_x
+              pixel = row + source_x
+              a = bytes.getbyte(pixel + 3)
               area += weight
+              next if a.zero?
+
               alpha += a * weight
-              red += bytes.getbyte(offset) * a * weight
-              green += bytes.getbyte(offset + 1) * a * weight
-              blue += bytes.getbyte(offset + 2) * a * weight
+              red += bytes.getbyte(pixel) * a * weight
+              green += bytes.getbyte(pixel + 1) * a * weight
+              blue += bytes.getbyte(pixel + 2) * a * weight
             end
           end
-          output << (alpha.zero? ? 0 : (red / alpha).round)
-          output << (alpha.zero? ? 0 : (green / alpha).round)
-          output << (alpha.zero? ? 0 : (blue / alpha).round)
-          output << (alpha / area).round
+          if alpha.zero?
+            output << 0 << 0 << 0 << 0
+          else
+            output << (red / alpha).round << (green / alpha).round << (blue / alpha).round << (alpha / area).round
+          end
         end
       end
       Tessel::Image.from_rgba(width, height, output)
     end
     private_class_method :resize_area
+
+    # Source positions and their overlap with each target position along one axis.
+    def spans(source, target)
+      Array.new(target) do |position|
+        first = position * source.to_f / target
+        last = (position + 1) * source.to_f / target
+        (first.floor...last.ceil).map { |index| [index, [last, index + 1].min - [first, index].max] }
+      end
+    end
+    private_class_method :spans
   end
 end
