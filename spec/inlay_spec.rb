@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "bundler"
+require "open3"
 require "pty"
 
 RSpec.describe Inlay do
@@ -299,6 +301,29 @@ RSpec.describe Inlay do
     script = 'require "inlay/irb"; IRB.setup(nil, argv: ["-f"]); exit IRB.conf[:INSPECT_MODE].equal?(Inlay::IRBIntegration.wrapper)'
 
     expect(system(Gem.ruby, "-I#{File.expand_path("../lib", __dir__)}", "-e", script)).to be(true)
+  end
+
+  it "prints results in the IRB that Ruby 3.2 to 3.4 include" do
+    script = <<~RUBY
+      begin
+        gem "irb", "< 1.15"
+      rescue Gem::MissingSpecError
+        exit 2
+      end
+      require "irb"
+      require "inlay/irb"
+      IRB.setup(nil, argv: ["-f", "--noprompt"])
+      IRB.conf[:RC] = false
+      IRB::Irb.new(nil, IRB::StdioInputMethod.new).run
+    RUBY
+    paths = [File.expand_path("../lib", __dir__), *%w[tessel termvas].map { |name| $LOADED_FEATURES.grep(%r{/#{name}\.rb\z}).first.delete_suffix("/#{name}.rb") }]
+    output, status = Bundler.with_unbundled_env do
+      Open3.capture2e(Gem.ruby, *paths.map { |path| "-I#{path}" }, "-e", script, stdin_data: "[6 * 7]\nTessel::Image.new(4, 2)\nexit\n")
+    end
+    skip "no IRB before 1.15 is installed" if status.exitstatus == 2
+
+    expect(output).to include("[42]", "#<Tessel::Image 4x2>")
+    expect(output).not_to match(/doesn't support #inspect|error occurred/)
   end
 
   it "caches the terminal protocol when the IRB integration is installed" do

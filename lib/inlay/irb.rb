@@ -29,15 +29,19 @@ module Inlay
           @original.init
         end
         @protocol = TerminalOutput.protocol
-        @wrapper = IRB::Inspector.new(proc do |value, output, colorize: true|
+        # IRB before 1.15, which Ruby 3.2 to 3.4 include, passes no output and prints the returned string.
+        # A proc would unpack an array that is passed alone.
+        @wrapper = IRB::Inspector.new(lambda do |value, output = nil, colorize: true|
+          inspect_original = -> { output ? @original.inspect_value(value, output, colorize: colorize) : @original.inspect_value(value) }
           begin
             if Inlay.displayable?(value)
-              output << Inlay.show(value, protocol: @protocol)
+              summary = Inlay.show(value, protocol: @protocol)
+              output ? output << summary : summary
             else
-              @original.inspect_value(value, output, colorize: colorize)
+              inspect_original.call
             end
           rescue StandardError
-            @original.inspect_value(value, output, colorize: colorize)
+            inspect_original.call
           end
         end)
         IRB.conf[:INSPECT_MODE] = @wrapper

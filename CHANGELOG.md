@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Print results in the IRB that Ruby 3.2 to 3.4 include, where every result was replaced by an inspection error.
 - Use half blocks inside tmux, where images disappeared when the outer terminal was Kitty, and inside GNU screen, where their encoded bytes filled the screen.
 - Display images in `binding.irb` sessions when the script itself requires `inlay/irb`.
 - Store a short summary as the plain text of images in Jupyter notebooks. A 1000x1000 image added 10 MB to the notebook file.
