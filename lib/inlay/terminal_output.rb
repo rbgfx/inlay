@@ -66,7 +66,7 @@ module Inlay
     private_class_method :drawable?
 
     def rows(image, protocol, env:)
-      cell_height = protocol == :blocks ? 2 : Termvas::Terminal.new(alt_screen: false, env: env).cell_size.last
+      cell_height = protocol == :blocks ? 2 : Termvas::Terminal.new(input: $stdout, alt_screen: false, env: env).cell_size.last
       (image.height.to_f / cell_height).ceil
     end
     private_class_method :rows

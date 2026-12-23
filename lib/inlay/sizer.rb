@@ -9,7 +9,7 @@ module Inlay
       raise ArgumentError, "unknown scale mode: #{scale}" unless %i[auto fit pixel none].include?(scale)
       return image if image.width.zero? || image.height.zero?
 
-      terminal = Termvas::Terminal.new(alt_screen: false, env: env)
+      terminal = Termvas::Terminal.new(input: $stdout, alt_screen: false, env: env)
       terminal_columns, terminal_rows = terminal.size
       columns ||= terminal_columns
       rows ||= terminal_rows

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "pty"
+
 RSpec.describe Inlay do
   let(:image) { Tessel::Image.from_rgba(2, 1, [255, 0, 0, 255, 0, 0, 255, 255].pack("C*") ) }
 
@@ -65,6 +67,24 @@ RSpec.describe Inlay do
     oversized_cells = { "COLUMNS" => "80", "LINES" => "24", "TERMVAS_CELL_WIDTH" => "4096", "TERMVAS_CELL_HEIGHT" => "4096" }
     bounded = Inlay::Sizer.fit(image, scale: :pixel, protocol: :kitty, env: oversized_cells)
     expect(bounded.width * bounded.height).to be <= Inlay.config.max_pixels
+  end
+
+  it "fits images to the output terminal when the input is redirected" do
+    root = File.expand_path("..", __dir__)
+    script = 'require "inlay"; Inlay::TerminalOutput.write(Tessel::Image.new(400, 100), protocol: :blocks, env: {})'
+    PTY.open do |master, slave|
+      slave.winsize = [10, 30]
+      pid = Process.spawn(Gem.ruby, "-I#{root}/lib", "-e", script, in: File::NULL, out: slave)
+      slave.close
+      drawn = "".b
+      begin
+        loop { drawn << master.readpartial(4096) }
+      rescue EOFError, Errno::EIO
+        Process.wait(pid)
+      end
+
+      expect(drawn.lines.first.scan("▀".b).length).to eq(30)
+    end
   end
 
   it "writes through the selected Termvas encoder only to a TTY" do
