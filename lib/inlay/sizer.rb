@@ -38,9 +38,9 @@ module Inlay
     end
 
     def resize_area(image, width, height)
-      # The faster path can round an exact half to the other neighbor, so smaller images keep the output they had.
-      if image.width * image.height > Inlay.config.max_pixels && (output = resize_opaque(image, width, height))
-        return Tessel::Image.from_rgba(width, height, output)
+      # Termvas 0.3.1 and older have no area scaler.
+      if Termvas::Scaler.respond_to?(:area)
+        return Tessel::Image.from_rgba(width, height, Termvas::Scaler.area(image.bytes, image.width, image.height, width, height).first)
       end
 
       bytes = image.bytes
@@ -75,42 +75,6 @@ module Inlay
     end
     private_class_method :resize_area
 
-    # Adds whole rows of a large image as integers that hold a channel of each pixel in 32 bits.
-    # Returns nil for an image with transparent pixels, whose colors need a weight per pixel.
-    def resize_opaque(image, width, height)
-      return if image.height >= 1 << 24
-
-      bytes = image.bytes
-      stride = image.width * 4
-      mask = ("000000ff" * image.width).to_i(16)
-      area = image.width * image.height
-      columns = whole_spans(image.width, width)
-      output = String.new(capacity: width * height * 4, encoding: Encoding::BINARY)
-      whole_spans(image.height, height).each do |rows|
-        red_row = green_row = blue_row = 0
-        rows.each do |source_y, weight|
-          row = bytes.byteslice(source_y * stride, stride).unpack1("H*").to_i(16)
-          return unless row & mask == mask
-
-          red_row += (row >> 24 & mask) * weight
-          green_row += (row >> 16 & mask) * weight
-          blue_row += (row >> 8 & mask) * weight
-        end
-        reds, greens, blues = [red_row, green_row, blue_row].map { |sum| [sum.to_s(16).rjust(stride * 2, "0")].pack("H*").unpack("N*") }
-        columns.each do |column|
-          red = green = blue = 0
-          column.each do |source_x, weight|
-            red += reds[source_x] * weight
-            green += greens[source_x] * weight
-            blue += blues[source_x] * weight
-          end
-          output << red.fdiv(area).round << green.fdiv(area).round << blue.fdiv(area).round << 255
-        end
-      end
-      output
-    end
-    private_class_method :resize_opaque
-
     # Source positions and their overlap with each target position along one axis.
     def spans(source, target)
       Array.new(target) do |position|
@@ -120,10 +84,5 @@ module Inlay
       end
     end
     private_class_method :spans
-
-    def whole_spans(source, target)
-      spans(source, target).map { |span| span.map { |index, weight| [index, (weight * target).round] } }
-    end
-    private_class_method :whole_spans
   end
 end

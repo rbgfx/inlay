@@ -175,7 +175,7 @@ RSpec.describe Inlay do
   end
 
   context "with an image over the display limit" do
-    let(:red_and_blue) { [255, 0, 0, 255, 0, 0, 255, 255].pack("C*") * 600 * 500 }
+    let(:red_and_blue) { [200, 0, 0, 255, 0, 0, 100, 255].pack("C*") * 600 * 500 }
     let(:large) { Tessel::Image.from_rgba(1200, 1000, red_and_blue + [0, 255, 0, 255].pack("C*") * 1200 * 500) }
 
     after { Inlay.instance_variable_set(:@config, nil) }
@@ -185,9 +185,9 @@ RSpec.describe Inlay do
       fitted = Inlay::Sizer.fit(large, width: 12, height: 10)
 
       expect([fitted.width, fitted.height]).to eq([12, 10])
-      expect(fitted.bytes.bytes.each_slice(4).to_a).to eq([[128, 0, 128, 255]] * 60 + [[0, 255, 0, 255]] * 60)
+      expect(fitted.bytes.bytes.each_slice(4).to_a).to eq([[100, 0, 50, 255]] * 60 + [[0, 255, 0, 255]] * 60)
       expect(Inlay::TerminalOutput.write(large, protocol: :blocks, output: output, env: {})).to be(true)
-      expect(output.string).to include("\e[38;2;128;0;128m", "\e[38;2;0;255;0m")
+      expect(output.string).to include("\e[38;2;100;0;50m", "\e[38;2;0;255;0m")
     end
 
     it "averages transparent pixels by their alpha" do

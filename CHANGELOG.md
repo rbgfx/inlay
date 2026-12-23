@@ -15,7 +15,7 @@
 - Composite transparent pixels in half-block and Sixel output, and add `Inlay.config.background` to choose the color behind them.
 - Load images from path strings, which previously raised an unknown-format error.
 - Start Kitty image identifiers at a random number so that a new session does not replace images from an earlier one.
-- Reduce large images for display about 35% faster.
+- Reduce images for display several times faster with a Termvas newer than 0.3.1. A color can differ by one level from the slower method.
 - Leave room for the result line and the next prompt, which scrolled the top of a full-height image off a 24-row terminal.
 
 ## [0.2.2] - 2026-09-26
