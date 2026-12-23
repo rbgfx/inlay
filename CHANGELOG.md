@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Summarize images inside arrays, hashes, and objects at the IRB and Pry prompts instead of listing every pixel byte.
 - Fit images to the terminal they are drawn on when standard input is redirected, and stop raising an error when it is a socket.
 - Add `Inlay.play` to play animations in the terminal.
 - Draw half-block and iTerm2 images at the cursor instead of over the top left of the screen.

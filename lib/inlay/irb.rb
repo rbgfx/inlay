@@ -14,7 +14,8 @@ module Inlay
         selected = mode.is_a?(IRB::Inspector) ? mode : IRB::Inspector::INSPECTORS[mode] || IRB::Inspector::INSPECTORS[mode.to_s] || IRB::Inspector::INSPECTORS[:p]
         return false unless selected
 
-        unless mode.equal?(@wrapper)
+        Tessel::Image.include(ImageInspection)
+        unless @wrapper && mode.equal?(@wrapper)
           @original = selected
           @original.init
         end

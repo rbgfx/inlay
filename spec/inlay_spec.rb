@@ -262,6 +262,14 @@ RSpec.describe Inlay do
     expect(described_class.irb_install!).to be(true)
   end
 
+  it "summarizes images inside arrays and objects at the prompt" do
+    require "inlay/irb"
+    output = +""
+    Inlay::IRBIntegration.wrapper.inspect_value([image, { icon: image }], output, colorize: false)
+
+    expect(output).to eq("[#<Tessel::Image 2x1>, {icon: #<Tessel::Image 2x1>}]").or eq("[#<Tessel::Image 2x1>, {:icon=>#<Tessel::Image 2x1>}]")
+  end
+
   it "runs the wrapped inspector initializer" do
     require "inlay/irb"
     previous = Inlay::IRBIntegration.original

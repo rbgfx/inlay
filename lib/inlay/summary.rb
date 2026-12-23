@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 module Inlay
+  # Replaces the default inspection, which lists every pixel byte of an image inside an array or object.
+  module ImageInspection
+    def inspect = Summary.call(self, Normalized.new(image: self))
+  end
+
   module Summary
     module_function
 
