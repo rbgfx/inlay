@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Display Gesso sketches, Retouch pipelines, and Flipbook animations at the prompt, in notebooks, and with `Inlay.show`. They showed only their inspection.
+- Accept `delays:` in place of `fps:` for animations, and play Flipbook animations with their own delays.
 - Display images over one megapixel, such as Full HD screenshots, at a reduced size. They showed only a summary, and their paths raised an error. `Inlay.config.max_source_pixels` limits the size of the source.
 - Print results in the IRB that Ruby 3.2 to 3.4 include, where every result was replaced by an inspection error.
 - Use half blocks inside tmux, where images disappeared when the outer terminal was Kitty, and inside GNU screen, where their encoded bytes filled the screen.

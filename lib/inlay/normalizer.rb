@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
 module Inlay
-  Normalized = Struct.new(:image, :svg, :png, :frames, :fps, keyword_init: true)
+  # An animation has either the frame rate `fps` or `delays`, the seconds that each frame stays.
+  Normalized = Struct.new(:image, :svg, :png, :frames, :fps, :delays, keyword_init: true) do
+    def displayable? = !!(image || svg || png || frames)
+  end
 
   module Normalizer
     module_function
@@ -45,7 +48,13 @@ module Inlay
         frames = Array(data[:frames])
         raise ArgumentError, "frames must not be empty" if frames.empty?
         raise TypeError, "frames must contain Tessel::Image values" unless frames.all? { |frame| frame.is_a?(Tessel::Image) }
-        raise TypeError, "fps must be a finite positive number" unless data[:fps].is_a?(Numeric) && data[:fps].respond_to?(:positive?) && data[:fps].positive? && data[:fps].to_f.finite?
+        if data[:delays]
+          delays = Array(data[:delays])
+          raise TypeError, "delays must be finite positive numbers, one for each frame" unless delays.length == frames.length && delays.all? { |delay| positive_number?(delay) }
+
+          return Normalized.new(frames: frames, delays: delays)
+        end
+        raise TypeError, "fps must be a finite positive number" unless positive_number?(data[:fps])
 
         return Normalized.new(frames: frames, fps: data[:fps])
       end
@@ -55,6 +64,11 @@ module Inlay
       Normalized.new(svg: data[:svg], png: data[:png])
     end
     private_class_method :from_value
+
+    def positive_number?(value)
+      value.is_a?(Numeric) && value.respond_to?(:positive?) && value.positive? && value.to_f.finite?
+    end
+    private_class_method :positive_number?
 
     def from_path(value)
       Normalized.new(image: Tessel.decode(File.binread(value), max_pixels: Inlay.config.max_source_pixels))

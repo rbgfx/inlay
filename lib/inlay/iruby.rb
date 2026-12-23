@@ -63,13 +63,10 @@ module Inlay
     end
 
     def install_mimebundle
-      classes = [Tessel::Image]
-      classes << RBGL::Engine::Framebuffer if defined?(RBGL::Engine::Framebuffer)
-      classes << RBGL::Engine::Texture if defined?(RBGL::Engine::Texture)
+      classes = [Tessel::Image, *Adapters.optional_classes]
       # IRuby stores the inspection of every result in the notebook as plain text.
-      classes.each { |klass| klass.include(ImageInspection) }
-      classes << Inkplot::Chart if defined?(Inkplot::Chart)
-      classes.uniq.each do |klass|
+      classes.each { |klass| klass.include(ImageInspection) if klass.method_defined?(:width) }
+      classes.each do |klass|
         klass.prepend(MimeBundle) unless klass.ancestors.include?(MimeBundle)
       end
     end
@@ -83,7 +80,7 @@ module Inlay
 
       require "tempfile"
       gif = Tempfile.create(["inlay-", ".gif"]) do |file|
-        writer.write(file.path, normalized.frames, fps: normalized.fps)
+        writer.write(file.path, normalized.frames, **(normalized.delays ? { delay: normalized.delays } : { fps: normalized.fps }))
         File.binread(file.path)
       end
       "<img alt=\"Animation with #{normalized.frames.length} frames\" src=\"data:image/gif;base64,#{Base64.strict_encode64(gif)}\">"

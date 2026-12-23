@@ -66,7 +66,7 @@ module Inlay
       normalized = normalize(object)
       raise ArgumentError, "object has no animation frames" unless normalized.frames
 
-      TerminalOutput.play(normalized.frames, fps: normalized.fps, loops: loops, width: width, height: height, scale: scale, protocol: protocol)
+      TerminalOutput.play(normalized.frames, fps: normalized.fps, delays: normalized.delays, loops: loops, width: width, height: height, scale: scale, protocol: protocol)
       Summary.call(object, normalized)
     end
   end

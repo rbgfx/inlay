@@ -25,6 +25,12 @@ image = Tessel.read("brick.png").scale_nearest(64, 64)
 image
 ```
 
+The results of the other rbgfx gems display too: RBGL framebuffers and textures, Inkplot charts, Gesso sketches, Retouch pipelines, and the first frame of Flipbook animations.
+
+```ruby
+Retouch.open("photo.png").resize("320x").round(12)
+```
+
 To look at images while you debug, require it in the script and stop at a breakpoint:
 
 ```ruby
@@ -76,11 +82,14 @@ Inlay.show("screenshot.png")
 
 ```ruby
 Inlay.play({ frames: images, fps: 12 }, loops: 3)
+Inlay.play(Flipbook.read_animation("animation.gif"))
 ```
+
+An animation from Flipbook keeps the delay of each frame. In a Hash, pass `delays:`, the seconds for each frame, instead of `fps:`.
 
 To install the short `inlay(value)` helper, require `inlay/kernel`. Ordinary strings returned at a prompt are never treated as paths.
 
-Objects can implement `to_inlay` and return a `Tessel::Image`, `{ png: bytes }`, `{ svg: markup, png: -> { bytes } }`, or `{ frames: images, fps: number }`. Custom object types can also be registered:
+Objects can implement `to_inlay` and return a `Tessel::Image`, `{ png: bytes }`, `{ svg: markup, png: -> { bytes } }`, or `{ frames: images, fps: number }` with `delays: seconds` as an alternative to `fps:`. Custom object types can also be registered:
 
 ```ruby
 Inlay.register(MySurface) { |surface| surface.to_tessel_image }

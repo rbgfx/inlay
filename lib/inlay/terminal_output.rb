@@ -27,7 +27,7 @@ module Inlay
       true
     end
 
-    def play(frames, fps:, loops: 1, width: nil, height: nil, scale: :auto, protocol: nil, output: $stdout, env: ENV)
+    def play(frames, fps: nil, delays: nil, loops: 1, width: nil, height: nil, scale: :auto, protocol: nil, output: $stdout, env: ENV)
       selected = (protocol || self.protocol(output: output, env: env)).to_sym
       return false unless frames.all? { |frame| drawable?(frame, selected, output: output, env: env) }
 
@@ -47,7 +47,7 @@ module Inlay
             output.write("\e8#{encoded[index].first}")
             output.flush
             now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-            deadline = [deadline + 1.0 / fps, now].max
+            deadline = [deadline + (delays ? delays[index] : 1.0 / fps), now].max
             sleep(deadline - now)
           end
         end

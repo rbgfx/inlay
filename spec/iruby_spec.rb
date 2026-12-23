@@ -88,6 +88,18 @@ RSpec.describe Inlay::IRubyIntegration do
     expect(result).to include("data:image/gif;base64,", Base64.strict_encode64("GIF89a"))
   end
 
+  it "keeps the delays of a Flipbook animation" do
+    writer = Module.new
+    allow(writer).to receive(:write) { |path, _frames, **options| File.binwrite(path, options.inspect) }
+    stub_const("Flipbook", writer)
+    stub_const("Flipbook::Animation", Struct.new(:frames, :delays, :loop))
+    described_class.install
+
+    formats = IRuby::Display.display(Flipbook::Animation.new([image, image], [0.25, 1], true))
+    expect(Base64.decode64(formats.fetch("text/html")[/base64,([^"]+)/, 1])).to eq({ delay: [0.25, 1] }.inspect)
+    expect(formats).to have_key("image/png")
+  end
+
   it "falls back to the first animation frame when Flipbook is unavailable" do
     result = IRuby::Display.display({ frames: [image, image], fps: 12 }).fetch("image/png")
     expect(Base64.decode64(result)).to start_with("\x89PNG\r\n\x1a\n".b)

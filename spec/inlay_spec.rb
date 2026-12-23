@@ -32,6 +32,8 @@ RSpec.describe Inlay do
     expect { described_class.normalize({ frames: [Object.new], fps: 10 }) }.to raise_error(TypeError, /Tessel::Image/)
     expect { described_class.normalize({ frames: [image], fps: 0 }) }.to raise_error(TypeError, /positive/)
     expect { described_class.normalize({ frames: [image], fps: Float::INFINITY }) }.to raise_error(TypeError, /positive/)
+    expect { described_class.normalize({ frames: [image], delays: [0] }) }.to raise_error(TypeError, /delays/)
+    expect { described_class.normalize({ frames: [image, image], delays: [0.1] }) }.to raise_error(TypeError, /delays/)
   end
 
   it "does not interpret ordinary strings as paths, even when they exist" do
@@ -250,6 +252,17 @@ RSpec.describe Inlay do
     expect(output.string).to end_with("\e8\e[1B\r\n\e[?25h")
   end
 
+  it "plays each frame for its own delay" do
+    output = Class.new(StringIO) { def tty? = true }.new
+    allow(Process).to receive(:clock_gettime).and_return(5.0)
+    pauses = []
+    allow(Inlay::TerminalOutput).to receive(:sleep) { |seconds| pauses << seconds }
+
+    Inlay::TerminalOutput.play([image, image], delays: [0.25, 1], protocol: :blocks, output: output, env: {})
+
+    expect(pauses).to eq([0.25, 1.25])
+  end
+
   it "restores the cursor when animation playback is interrupted" do
     output = Class.new(StringIO) { def tty? = true }.new
     allow(Inlay::TerminalOutput).to receive(:sleep).and_raise(Interrupt)
@@ -292,6 +305,23 @@ RSpec.describe Inlay do
 
     expect(described_class.normalize(framebuffer_class.new).image.bytes.bytes).to eq([1, 2, 3, 4])
     expect(described_class.normalize(texture_class.new).image.bytes.bytes).to eq([5, 6, 7, 8])
+  end
+
+  it "adapts the results of Gesso, Retouch, and Flipbook when they are loaded" do
+    picture = image
+    stub_const("Gesso", Module.new)
+    stub_const("Gesso::Sketch", Struct.new(:canvas))
+    stub_const("Retouch", Module.new)
+    stub_const("Retouch::Pipeline", Class.new { define_method(:to_image) { picture } })
+    stub_const("Flipbook", Module.new)
+    stub_const("Flipbook::Animation", Struct.new(:frames, :delays, :loop))
+    animation = Flipbook::Animation.new([image, image], [Rational(1, 10), Rational(1, 2)], true)
+
+    expect(described_class.show(Gesso::Sketch.new(image))).to eq("#<Gesso::Sketch 2x1>")
+    expect(described_class.show(Retouch::Pipeline.new)).to eq("#<Retouch::Pipeline 2x1>")
+    expect(described_class.show(animation)).to eq("#<Flipbook::Animation 2x1 frames=2>")
+    expect(described_class.play(animation)).to eq("#<Flipbook::Animation 2x1 frames=2>")
+    expect(described_class.normalize(animation).delays).to eq([Rational(1, 10), Rational(1, 2)])
   end
 
   it "registers user adapters" do

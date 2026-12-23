@@ -17,6 +17,8 @@ module Inlay
     attr_accessor png: untyped
     attr_accessor frames: Array[untyped]?
     attr_accessor fps: Numeric?
+    attr_accessor delays: Array[Numeric]?
+    def displayable?: () -> bool
   end
 
   def self.config: () -> Config
