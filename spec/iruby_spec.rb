@@ -60,6 +60,20 @@ RSpec.describe Inlay::IRubyIntegration do
     expect(IRuby::Display.display(chart, format: "image/png").fetch("image/png")).to eq(png)
   end
 
+  it "renders each chart once" do
+    renders = 0
+    pixel = image
+    chart_class = Class.new do
+      define_method(:to_inlay) { { svg: "<svg>chart</svg>", png: -> { renders += 1; pixel } } }
+    end
+    stub_const("Inkplot", Module.new)
+    stub_const("Inkplot::Chart", chart_class)
+    described_class.install
+
+    expect(IRuby::Display.display(chart_class.new).keys).to eq(%w[image/svg+xml image/png text/plain])
+    expect(renders).to eq(1)
+  end
+
   it "displays Flipbook animations as GIF data URIs" do
     writer = Module.new
     allow(writer).to receive(:write) do |path, frames, fps:|

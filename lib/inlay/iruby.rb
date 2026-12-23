@@ -20,7 +20,8 @@ module Inlay
     def install
       unless @registered
         registry = IRuby::Display::Registry
-        registry.match { |object| Inlay.displayable?(object) }
+        # IRuby also asks the registry about objects that already gave it a bundle.
+        registry.match { |object| !object.is_a?(MimeBundle) && Inlay.displayable?(object) }
         registry.format("text/html") { |object| html(object) }
         registry.format("image/svg+xml") { |object| svg(object) }
         registry.format("image/png") { |object| png(object) }
