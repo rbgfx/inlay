@@ -99,11 +99,12 @@ RSpec.describe Inlay do
     expect(Inlay::TerminalOutput.write(image, width: 2, height: 1, protocol: :blocks, output: output, env: { "INLAY" => "off" })).to be(false)
   end
 
-  it "falls back to half blocks inside tmux" do
+  it "falls back to half blocks inside tmux and GNU screen" do
     output = Class.new(StringIO) { def tty? = true }.new
     env = { "KITTY_WINDOW_ID" => "1", "TMUX" => "/tmp/tmux,1,0" }
 
     expect(Inlay::TerminalOutput.protocol(output: output, env: env)).to eq(:blocks)
+    expect(Inlay::TerminalOutput.protocol(output: output, env: { "KITTY_WINDOW_ID" => "1", "STY" => "1.ttys001" })).to eq(:blocks)
     expect(Inlay::TerminalOutput.protocol(output: output, env: env.merge("TERMVAS_PROTOCOL" => "sixel"))).to eq(:sixel)
   end
 

@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Use half blocks inside tmux, where images disappeared when the outer terminal was Kitty.
+- Use half blocks inside tmux, where images disappeared when the outer terminal was Kitty, and inside GNU screen, where their encoded bytes filled the screen.
 - Display images in `binding.irb` sessions when the script itself requires `inlay/irb`.
 - Summarize images inside arrays, hashes, and objects at the IRB and Pry prompts instead of listing every pixel byte.
 - Fit images to the terminal they are drawn on when standard input is redirected, and stop raising an error when it is a socket.
