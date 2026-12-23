@@ -20,6 +20,15 @@ RSpec.describe Inlay::IRubyIntegration do
     expect(Base64.decode64(result.fetch("image/png"))).to start_with("\x89PNG\r\n\x1a\n".b)
   end
 
+  it "stores a short summary of images as the plain text" do
+    surface = Class.new { def width = 640; def height = 480 }
+    stub_const("RBGL::Engine::Framebuffer", surface)
+    described_class.install
+
+    expect(IRuby::Display.display(image).fetch("text/plain")).to eq("#<Tessel::Image 1x1>")
+    expect([surface.new].inspect).to eq("[#<RBGL::Engine::Framebuffer 640x480>]")
+  end
+
   it "keeps IRuby's kernel and optional graphics gems out of normal loading" do
     script = <<~RUBY
       require "inlay"

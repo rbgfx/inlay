@@ -65,6 +65,8 @@ module Inlay
       classes = [Tessel::Image]
       classes << RBGL::Engine::Framebuffer if defined?(RBGL::Engine::Framebuffer)
       classes << RBGL::Engine::Texture if defined?(RBGL::Engine::Texture)
+      # IRuby stores the inspection of every result in the notebook as plain text.
+      classes.each { |klass| klass.include(ImageInspection) }
       classes << Inkplot::Chart if defined?(Inkplot::Chart)
       classes.uniq.each do |klass|
         klass.prepend(MimeBundle) unless klass.ancestors.include?(MimeBundle)
