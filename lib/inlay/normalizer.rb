@@ -71,14 +71,30 @@ module Inlay
     private_class_method :positive_number?
 
     def from_path(value)
-      Normalized.new(image: Tessel.decode(File.binread(value), max_pixels: Inlay.config.max_source_pixels))
+      bytes = File.binread(value)
+      return from_gif(value.to_s) if bytes.start_with?("GIF8")
+
+      Normalized.new(image: Tessel.decode(bytes, max_pixels: Inlay.config.max_source_pixels))
     end
     private_class_method :from_path
 
-    def path_value?(value)
-      value.is_a?(Pathname) || (value.is_a?(String) && IMAGE_EXTENSIONS.include?(File.extname(value).downcase) && File.file?(value))
+    def from_gif(path)
+      require "flipbook"
+      limit = { max_pixels: Inlay.config.max_source_pixels }
+      return call(Flipbook.read_animation(path, **limit)) if Flipbook.respond_to?(:read_animation)
+
+      # Flipbook 0.4.1 and older do not report delays.
+      Normalized.new(frames: Flipbook.read(path, **limit), fps: 10)
+    rescue LoadError
+      raise Error, "GIF files need Flipbook; run `gem install flipbook`"
     end
-    IMAGE_EXTENSIONS = %w[.png .ppm .pnm .bmp].freeze
+    private_class_method :from_gif
+
+    # A file that is missing or has an unsupported format raises an error that names the problem.
+    def path_value?(value)
+      value.is_a?(Pathname) || (value.is_a?(String) && IMAGE_EXTENSIONS.include?(File.extname(value).downcase))
+    end
+    IMAGE_EXTENSIONS = %w[.png .ppm .pnm .bmp .gif .jpg .jpeg .webp].freeze
     private_class_method :path_value?
   end
 end

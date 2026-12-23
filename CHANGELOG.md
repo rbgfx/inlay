@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Accept the path of a GIF file in `Inlay.show` and `Inlay.play`. This needs Flipbook.
+- Raise an error when the path in `Inlay.show("photo.png")` does not exist or has an unsupported format such as JPEG. It returned `#<String>` and showed nothing.
 - Display Gesso sketches, Retouch pipelines, and Flipbook animations at the prompt, in notebooks, and with `Inlay.show`. They showed only their inspection.
 - Accept `delays:` in place of `fps:` for animations, and play Flipbook animations with their own delays.
 - Show Inkplot charts more than twice as fast, without encoding them as PNG first.

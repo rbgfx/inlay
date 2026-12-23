@@ -241,6 +241,58 @@ RSpec.describe Inlay do
     expect(Inlay.show({ frames: [image, image], fps: 12 }, protocol: :kitty)).to eq("#<Hash 2x1 frames=2>")
   end
 
+  it "names the problem with an image path that it cannot show" do
+    Dir.mktmpdir do |directory|
+      jpeg = File.join(directory, "photo.JPG")
+      File.binwrite(jpeg, "\xFF\xD8\xFF\xE0".b)
+
+      expect { described_class.show(File.join(directory, "missing.png")) }.to raise_error(Errno::ENOENT, /missing\.png/)
+      expect { described_class.show(jpeg) }.to raise_error(Tessel::UnsupportedError)
+    end
+  end
+
+  describe "with the path of a GIF file" do
+    let(:frames) { Array.new(2) { Tessel::Image.new(2, 2, fill: "#ff0000") } }
+
+    around do |example|
+      Dir.mktmpdir do |directory|
+        @path = File.join(directory, "animation.gif")
+        File.binwrite(@path, "GIF89a")
+        example.run
+      end
+    end
+
+    before { allow(Inlay::Normalizer).to receive(:require).with("flipbook").and_return(true) }
+
+    it "plays the frames for their own delays" do
+      frames = self.frames
+      flipbook = Module.new
+      flipbook.define_singleton_method(:read_animation) { |_path, **| Flipbook::Animation.new(frames, [0.25, 1]) }
+      stub_const("Flipbook", flipbook)
+      stub_const("Flipbook::Animation", Struct.new(:frames, :delays))
+
+      expect(Inlay::TerminalOutput).to receive(:play).with(frames, hash_including(delays: [0.25, 1], loops: 2))
+      expect(described_class.play(@path, loops: 2)).to eq("#<String 2x2 frames=2>")
+      expect(described_class.show(@path)).to eq("#<String 2x2 frames=2>")
+    end
+
+    it "plays the frames with a Flipbook that does not report delays" do
+      frames = self.frames
+      flipbook = Module.new
+      flipbook.define_singleton_method(:read) { |_path, **| frames }
+      stub_const("Flipbook", flipbook)
+
+      expect(Inlay::TerminalOutput).to receive(:play).with(frames, hash_including(fps: 10))
+      described_class.play(@path)
+    end
+
+    it "names Flipbook when it is not installed" do
+      allow(Inlay::Normalizer).to receive(:require).with("flipbook").and_raise(LoadError)
+
+      expect { described_class.play(@path) }.to raise_error(Inlay::Error, /gem install flipbook/)
+    end
+  end
+
   it "plays animation frames in place and leaves the cursor below them" do
     frames = [[255, 0, 0, 255], [0, 0, 255, 255]].map { |color| Tessel::Image.new(1, 4, fill: color) }
     output = Class.new(StringIO) { def tty? = true }.new

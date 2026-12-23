@@ -62,7 +62,7 @@ module Inlay
       loops = Integer(loops)
       raise ArgumentError, "loops must be positive" unless loops.positive?
 
-      normalized = normalize(object)
+      normalized = normalize(object, allow_path: true)
       raise ArgumentError, "object has no animation frames" unless normalized.frames
 
       TerminalOutput.play(normalized.frames, fps: normalized.fps, delays: normalized.delays, loops: loops, width: width, height: height, scale: scale, protocol: protocol)

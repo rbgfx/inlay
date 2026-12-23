@@ -72,7 +72,7 @@ Inlay.show(image, width: 40)
 Inlay.config.max_rows = 30
 ```
 
-Images larger than the terminal, such as screenshots, are reduced to fit. Explicit calls also accept a path:
+Images larger than the terminal, such as screenshots, are reduced to fit. Explicit calls also accept the path of a PNG, BMP, PPM, or GIF file. A missing file or an unsupported image format raises an error:
 
 ```ruby
 Inlay.show("screenshot.png")
@@ -81,11 +81,11 @@ Inlay.show("screenshot.png")
 `Inlay.show` displays the first frame of an animation. `Inlay.play` plays all of them in place:
 
 ```ruby
-Inlay.play({ frames: images, fps: 12 }, loops: 3)
-Inlay.play(Flipbook.read_animation("animation.gif"))
+Inlay.play("animation.gif", loops: 3)
+Inlay.play({ frames: images, fps: 12 })
 ```
 
-An animation from Flipbook keeps the delay of each frame. In a Hash, pass `delays:`, the seconds for each frame, instead of `fps:`.
+GIF files need the [Flipbook](https://github.com/rbgfx/flipbook) gem, which also reads APNG files with `Flipbook.read_animation(path)`. An animation from Flipbook keeps the delay of each frame. In a Hash, pass `delays:`, the seconds for each frame, instead of `fps:`.
 
 To install the short `inlay(value)` helper, require `inlay/kernel`. Ordinary strings returned at a prompt are never treated as paths.
 
