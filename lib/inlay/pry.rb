@@ -11,10 +11,10 @@ module Inlay
       def install
         return true if Pry.config.print.equal?(@wrapper)
 
-        Tessel::Image.include(ImageInspection)
         @original = Pry.config.print
         @wrapper = proc do |output, value, pry_instance|
           begin
+            ImageInspection.install
             value = Inlay.show_result(value) || value
           rescue StandardError
             # Preserve Pry's configured printer if image rendering fails.

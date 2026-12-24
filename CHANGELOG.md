@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Summarize RBGL framebuffers and textures, Gesso sketches, and Inkplot charts inside arrays, hashes, and objects at the IRB and Pry prompts, as Tessel images already were. A 320x240 framebuffer in a hash printed over 100,000 lines.
+- Store a short summary of these objects in Jupyter notebooks also when their gem is loaded after `inlay/iruby`. A 320x240 framebuffer added 3.8 MB to the notebook file.
+
 ## [0.3.0] - 2026-12-24
 
 - Show an array of images, charts, or paths side by side with `Inlay.show`, for example to compare a picture before and after a change. It printed only `#<Array>`.

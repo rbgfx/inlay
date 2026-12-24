@@ -498,6 +498,25 @@ RSpec.describe Inlay do
     expect(output).to eq("[#<Tessel::Image 2x1>, {icon: #<Tessel::Image 2x1>}]").or eq("[#<Tessel::Image 2x1>, {:icon=>#<Tessel::Image 2x1>}]")
   end
 
+  it "summarizes the images of gems that are loaded after the prompt starts" do
+    require "inlay/irb"
+    require "inlay/pry"
+    surface = Class.new { def width = 640; def height = 480 }
+    old_printer = Pry.config.print
+    Pry.config.print = proc { |output, value, _pry| output << value.inspect }
+    Inlay::PryIntegration.install
+    stub_const("RBGL::Engine::Framebuffer", surface)
+    Inlay::IRBIntegration.wrapper.inspect_value([surface.new], irb = +"", colorize: false)
+    stub_const("Gesso::Sketch", Class.new(Object) { def width = 40; def height = 30 })
+    Pry.config.print.call(pry = StringIO.new, [Gesso::Sketch.new], Object.new)
+
+    expect(irb).to eq("[#<RBGL::Engine::Framebuffer 640x480>]")
+    expect(pry.string).to eq("[#<Gesso::Sketch 40x30>]")
+  ensure
+    Inlay::PryIntegration.uninstall if defined?(Inlay::PryIntegration)
+    Pry.config.print = old_printer if defined?(Pry) && old_printer
+  end
+
   it "runs the wrapped inspector initializer" do
     require "inlay/irb"
     previous = Inlay::IRBIntegration.original

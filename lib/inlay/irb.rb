@@ -22,7 +22,6 @@ module Inlay
         selected = mode.is_a?(IRB::Inspector) ? mode : IRB::Inspector::INSPECTORS[mode] || IRB::Inspector::INSPECTORS[mode.to_s] || IRB::Inspector::INSPECTORS[:p]
         return false unless selected
 
-        Tessel::Image.include(ImageInspection)
         IRB.singleton_class.prepend(Setup)
         unless @wrapper && mode.equal?(@wrapper)
           @original = selected
@@ -34,6 +33,7 @@ module Inlay
         @wrapper = IRB::Inspector.new(lambda do |value, output = nil, colorize: true|
           inspect_original = -> { output ? @original.inspect_value(value, output, colorize: colorize) : @original.inspect_value(value) }
           begin
+            ImageInspection.install
             if (summary = Inlay.show_result(value, protocol: @protocol))
               output ? output << summary : summary
             else

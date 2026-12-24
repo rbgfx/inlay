@@ -29,6 +29,12 @@ RSpec.describe Inlay::IRubyIntegration do
     expect([surface.new].inspect).to eq("[#<RBGL::Engine::Framebuffer 640x480>]")
   end
 
+  it "summarizes the images of gems that are loaded after Inlay" do
+    stub_const("RBGL::Engine::Framebuffer", Class.new { def width = 640; def height = 480 })
+
+    expect(IRuby::Display.display([RBGL::Engine::Framebuffer.new])).to eq("text/plain" => "[#<RBGL::Engine::Framebuffer 640x480>]")
+  end
+
   it "keeps IRuby's kernel and optional graphics gems out of normal loading" do
     script = <<~RUBY
       require "inlay"

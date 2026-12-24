@@ -21,7 +21,10 @@ module Inlay
       unless @registered
         registry = IRuby::Display::Registry
         # IRuby also asks the registry about objects that already gave it a bundle.
-        registry.match { |object| !object.is_a?(MimeBundle) && Inlay.displayable?(object) }
+        registry.match do |object|
+          ImageInspection.install
+          !object.is_a?(MimeBundle) && Inlay.displayable?(object)
+        end
         registry.format("text/html") { |object| html(object) }
         registry.format("image/svg+xml") { |object| svg(object) }
         registry.format("image/png") { |object| png(object) }
@@ -63,10 +66,9 @@ module Inlay
     end
 
     def install_mimebundle
-      classes = [Tessel::Image, *Adapters.optional_classes]
       # IRuby stores the inspection of every result in the notebook as plain text.
-      classes.each { |klass| klass.include(ImageInspection) if klass.method_defined?(:width) }
-      classes.each do |klass|
+      ImageInspection.install
+      [Tessel::Image, *Adapters.optional_classes].each do |klass|
         klass.prepend(MimeBundle) unless klass.ancestors.include?(MimeBundle)
       end
     end

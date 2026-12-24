@@ -1,8 +1,13 @@
 # frozen_string_literal: true
 
 module Inlay
-  # Replaces the default inspection, which lists every pixel byte of an image inside an array or object.
+  # Replaces the default inspection, which lists every pixel of an image inside an array or object.
   module ImageInspection
+    # The gems of the other image classes can be loaded at any time, so the prompts call this before each result.
+    def self.install
+      [Tessel::Image, *Adapters.optional_classes].each { |klass| klass.include(self) if klass.method_defined?(:width) }
+    end
+
     def inspect = Summary.call(self, Normalized.new(image: self))
   end
 
