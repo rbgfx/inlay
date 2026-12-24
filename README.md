@@ -60,7 +60,7 @@ Inkplot.line(prices, x: :date, y: :close) # when Inkplot is installed
 
 IRuby provides PNG for images and both SVG and PNG for charts, with SVG listed first. Animations use an installed Flipbook to produce a GIF data URI; if Flipbook is unavailable, Inlay displays the first frame as PNG. These integrations are opt-in and do not load IRuby, Inkplot, or Flipbook when you only `require "inlay"`.
 
-Inlay uses the terminal protocol selected by Termvas: Kitty, iTerm2, Sixel, or true-color half blocks. Image limits use terminal columns and rows; pixel protocols use Termvas cell-size estimates (8 × 16 by default, configurable with `TERMVAS_CELL_WIDTH` and `TERMVAS_CELL_HEIGHT`). Inside tmux and GNU screen, Inlay uses half blocks unless you set `TERMVAS_PROTOCOL`. Piped output, `TERM=dumb`, `INLAY=off`, and `NO_COLOR` with half blocks show only the summary.
+Inlay uses the terminal protocol selected by Termvas: Kitty, iTerm2, Sixel, or true-color half blocks. Image limits use terminal columns and rows; pixel protocols use Termvas cell-size estimates (8 × 16 by default, configurable with `TERMVAS_CELL_WIDTH` and `TERMVAS_CELL_HEIGHT`). Inside tmux and GNU screen, Inlay uses half blocks unless you set `TERMVAS_PROTOCOL`. Piped output, `TERM=dumb`, `INLAY=off`, and `NO_COLOR` with half blocks show only the summary. So do the terminals of CI services, which set `CI`, unless you also set `TERMVAS_PROTOCOL`.
 
 ## Use in a script
 
@@ -71,6 +71,8 @@ image = Tessel.read("brick.png")
 Inlay.show(image, width: 40)
 Inlay.config.max_rows = 30
 ```
+
+Where Inlay cannot draw, for example in a pipe or a CI log, `Inlay.show` and `Inlay.play` print one line instead, such as `#<Tessel::Image 64x64>` or `#<String "brick.png" 64x64>`. Both methods also return this summary.
 
 Images larger than the terminal, such as screenshots, are reduced to fit. Explicit calls also accept the path of a PNG, BMP, PPM, or GIF file. A missing file or an unsupported image format raises an error:
 
@@ -97,7 +99,7 @@ Inlay.register(MySurface) { |surface| surface.to_tessel_image }
 
 ## Configuration
 
-`Inlay.config.enabled` toggles terminal rendering. `max_rows` caps terminal height and `max_pixels` caps the displayed size in pixels. `max_source_pixels` protects against huge files: Inlay does not decode or display a larger source image. It is 33,554,432 by default, enough for an 8K screenshot. A `max_pixels` below its default of 1,048,576 also limits the source unless you set `max_source_pixels`. Small images (up to 32×32) are enlarged with nearest-neighbor scaling; larger images are reduced with alpha-aware area averaging. `background` is the color behind transparent pixels in half-block and Sixel output (black by default); set it to `"#ffffff"` on a light terminal. Set `INLAY=off` to disable terminal output for a process.
+`Inlay.config.enabled` toggles terminal rendering. `max_rows` caps terminal height and `max_pixels` caps the displayed size in pixels. `max_source_pixels` protects against huge files: Inlay does not decode or display a larger source image. It is 33,554,432 by default, enough for an 8K screenshot. A `max_pixels` below its default of 1,048,576 also limits the source unless you set `max_source_pixels`. Small images (up to 32×32) are enlarged with nearest-neighbor scaling; larger images are reduced with alpha-aware area averaging. `background` is the color behind transparent pixels in half-block and Sixel output (black by default); set it to `"#ffffff"` on a light terminal. Set `INLAY=off` to show summaries instead of images in a process.
 
 ## Development
 

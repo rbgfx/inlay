@@ -91,9 +91,15 @@ module Inlay
     private_class_method :flatten
 
     def enabled?(output:, env:)
-      Inlay.config.enabled && output.tty? && env["INLAY"] != "off" && env["TERM"] != "dumb"
+      Inlay.config.enabled && output.tty? && env["INLAY"] != "off" && env["TERM"] != "dumb" && !ci?(env)
     end
     private_class_method :enabled?
+
+    # Some CI services run commands in a terminal of their own and store its output as a log.
+    def ci?(env)
+      !["", "false"].include?(env["CI"].to_s) && !env.key?("TERMVAS_PROTOCOL")
+    end
+    private_class_method :ci?
 
     def next_kitty_id
       @kitty_id_lock ||= Mutex.new

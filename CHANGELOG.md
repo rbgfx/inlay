@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Print a one-line summary from `Inlay.show` in pipes, logs, and other places without image output, where it printed nothing. If your script prints the return value itself, as in `puts Inlay.show(image)`, remove the `puts` to avoid a second line.
+- Print the summary instead of half blocks when a CI service runs the program in a terminal, which filled the log with escape codes. Set `TERMVAS_PROTOCOL` to draw images there.
+- Name the file in the summary of a path, as in `#<Pathname "photo.png" 640x480>`.
 - Accept the path of a GIF file in `Inlay.show` and `Inlay.play`. This needs Flipbook.
 - Raise an error when the path in `Inlay.show("photo.png")` does not exist or has an unsupported format such as JPEG. It returned `#<String>` and showed nothing.
 - Display Gesso sketches, Retouch pipelines, and Flipbook animations at the prompt, in notebooks, and with `Inlay.show`. They showed only their inspection.

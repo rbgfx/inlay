@@ -202,7 +202,7 @@ RSpec.describe Inlay do
       Tempfile.create(["inlay", ".ppm"]) do |file|
         large.write(file.path)
 
-        expect(Inlay.show(file.path)).to eq("#<String 1200x1000>")
+        expect { Inlay.show(file.path) }.to output("#<String #{File.basename(file.path).inspect} 1200x1000>\n").to_stdout
         Inlay.config.max_source_pixels = 1_199_999
         expect { Inlay.show(file.path) }.to raise_error(Tessel::LimitError)
       end
@@ -226,9 +226,36 @@ RSpec.describe Inlay do
     expect(output.string.scan(/i=(\d+)/).flatten.uniq.length).to eq(2)
   end
 
-  it "shows a concise result when output is piped" do
-    expect(described_class.show(image)).to eq("#<Tessel::Image 2x1>")
-    expect(described_class.show({ frames: [image, image], fps: 12 })).to eq("#<Hash 2x1 frames=2>")
+  it "prints and returns one line when output is piped" do
+    results = []
+    expect { results << described_class.show(image) }.to output("#<Tessel::Image 2x1>\n").to_stdout
+    expect { results << described_class.play({ frames: [image, image], fps: 12 }) }.to output("#<Hash 2x1 frames=2>\n").to_stdout
+    expect { results << described_class.show(42) }.to output("#<Integer>\n").to_stdout
+    expect { results << described_class.show_result(image) }.not_to output.to_stdout
+
+    expect(results).to eq(["#<Tessel::Image 2x1>", "#<Hash 2x1 frames=2>", "#<Integer>", "#<Tessel::Image 2x1>"])
+  end
+
+  it "keeps escape codes out of the terminals of CI services" do
+    output = Class.new(StringIO) { def tty? = true }.new
+    write = ->(env) { Inlay::TerminalOutput.write(image, protocol: :kitty, output: output, env: env) }
+
+    expect(Inlay::TerminalOutput.protocol(output: output, env: { "CI" => "true" })).to eq(:none)
+    expect(write.call("CI" => "true")).to be(false)
+    expect(output.string).to be_empty
+    expect(write.call("CI" => "false")).to be(true)
+    expect(write.call("CI" => "true", "TERMVAS_PROTOCOL" => "kitty")).to be(true)
+  end
+
+  it "prints no summary below an image that it draws" do
+    output = Class.new(StringIO) { def tty? = true }.new
+    stdout, $stdout = $stdout, output
+    stub_const("ENV", { "TERMVAS_PROTOCOL" => "kitty" })
+    described_class.show(image)
+
+    expect(output.string).to end_with("\e\\\n")
+  ensure
+    $stdout = stdout
   end
 
   it "sends the first animation frame to the terminal and summarizes all frames" do
@@ -272,8 +299,8 @@ RSpec.describe Inlay do
       stub_const("Flipbook::Animation", Struct.new(:frames, :delays))
 
       expect(Inlay::TerminalOutput).to receive(:play).with(frames, hash_including(delays: [0.25, 1], loops: 2))
-      expect(described_class.play(@path, loops: 2)).to eq("#<String 2x2 frames=2>")
-      expect(described_class.show(@path)).to eq("#<String 2x2 frames=2>")
+      expect(described_class.play(@path, loops: 2)).to eq('#<String "animation.gif" 2x2 frames=2>')
+      expect { described_class.show(Pathname(@path)) }.to output("#<Pathname \"animation.gif\" 2x2 frames=2>\n").to_stdout
     end
 
     it "plays the frames with a Flipbook that does not report delays" do

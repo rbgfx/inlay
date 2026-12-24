@@ -48,8 +48,11 @@ module Inlay
       IRBIntegration.uninstall if defined?(IRBIntegration)
     end
 
+    # Prints the summary where no image can be drawn, so that a log still says what the object is.
     def show(object, width: nil, height: nil, scale: :auto, protocol: nil)
-      draw(object, normalize(object, allow_path: true), width: width, height: height, scale: scale, protocol: protocol)
+      draw(object, normalize(object, allow_path: true), width: width, height: height, scale: scale, protocol: protocol) do |summary|
+        $stdout.puts summary
+      end
     end
 
     # Shows a result at a prompt. Returns nil for an object that is not displayable.
@@ -65,8 +68,10 @@ module Inlay
       normalized = normalize(object, allow_path: true)
       raise ArgumentError, "object has no animation frames" unless normalized.frames
 
-      TerminalOutput.play(normalized.frames, fps: normalized.fps, delays: normalized.delays, loops: loops, width: width, height: height, scale: scale, protocol: protocol)
-      Summary.call(object, normalized)
+      played = TerminalOutput.play(normalized.frames, fps: normalized.fps, delays: normalized.delays, loops: loops, width: width, height: height, scale: scale, protocol: protocol)
+      summary = Summary.call(object, normalized)
+      $stdout.puts summary unless played
+      summary
     end
 
     private
@@ -74,8 +79,10 @@ module Inlay
     def draw(object, normalized, **options)
       image = Normalizer.terminal_image(normalized)
       normalized.image ||= image
-      TerminalOutput.write(image, **options) if image
-      Summary.call(object, normalized)
+      drawn = TerminalOutput.write(image, **options) if image
+      summary = Summary.call(object, normalized)
+      yield summary if block_given? && !drawn
+      summary
     end
   end
 end
