@@ -48,6 +48,46 @@ RSpec.describe Inlay do
     file&.unlink
   end
 
+  describe "an array of images" do
+    let(:other) { Tessel::Image.new(4, 3, fill: "#00ff00") }
+
+    def shown(value, **options)
+      drawn = nil
+      allow(Inlay::TerminalOutput).to receive(:write) { |row, **given| drawn = [row, given[:scale]] }
+      described_class.show(value, **options)
+      drawn
+    end
+
+    it "places displayable values and paths side by side" do
+      Dir.mktmpdir do |directory|
+        path = File.join(directory, "other.png")
+        other.write(path)
+        row, = shown([image, path, { frames: [image, other], fps: 5 }])
+
+        expect([row.width, row.height]).to eq([2 + 2 + 4 + 2 + 2, 3])
+        expect(row.crop(0, 0, 2, 1).bytes).to eq(image.bytes)
+        expect(row.crop(4, 0, 4, 3).bytes).to eq(other.bytes)
+        expect(row.crop(10, 0, 2, 1).bytes).to eq(image.bytes)
+        expect(row.crop(0, 1, 4, 2).bytes.bytes.uniq).to eq([0])
+      end
+    end
+
+    it "enlarges a row of small images like a single one" do
+      large = Tessel::Image.new(33, 4)
+
+      expect(shown([Tessel::Image.new(32, 32)] * 3).last).to eq(:pixel)
+      expect(shown([image, large]).last).to eq(:auto)
+      expect(shown([image, image], scale: :none).last).to eq(:none)
+    end
+
+    it "prints the class of an array with other values" do
+      [[], [image, 1], [image, nil], [[image]]].each do |value|
+        expect { expect(described_class.show(value)).to eq("#<Array>") }.to output("#<Array>\n").to_stdout
+      end
+      expect(described_class.displayable?([image])).to be(false)
+    end
+  end
+
   it "limits and scales pixels while preserving alpha-aware averages" do
     fitted = Inlay::Sizer.fit(image, width: 1, height: 1)
 

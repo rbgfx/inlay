@@ -18,6 +18,7 @@ module Inlay
     attr_accessor frames: Array[untyped]?
     attr_accessor fps: Numeric?
     attr_accessor delays: Array[Numeric]?
+    attr_accessor icons: bool?
     def displayable?: () -> bool
   end
 

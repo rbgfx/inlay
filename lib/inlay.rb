@@ -50,7 +50,9 @@ module Inlay
 
     # Prints the summary where no image can be drawn, so that a log still says what the object is.
     def show(object, width: nil, height: nil, scale: :auto, protocol: nil)
-      draw(object, normalize(object, allow_path: true), width: width, height: height, scale: scale, protocol: protocol) do |summary|
+      normalized = normalize(object, allow_path: true)
+      scale = :pixel if scale == :auto && normalized.icons
+      draw(object, normalized, width: width, height: height, scale: scale, protocol: protocol) do |summary|
         $stdout.puts summary
       end
     end

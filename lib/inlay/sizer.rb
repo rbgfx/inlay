@@ -2,6 +2,9 @@
 
 module Inlay
   module Sizer
+    # The largest side of an image that is enlarged automatically.
+    ICON_SIZE = 32
+
     module_function
 
     def fit(image, width: nil, height: nil, scale: :auto, columns: nil, rows: nil, protocol: :blocks, env: ENV)
@@ -26,7 +29,7 @@ module Inlay
       width = [Integer(width || available_width), available_width].min
       height = [Integer(height || available_height), available_height].min
       raise ArgumentError, "display dimensions must be positive" unless width.positive? && height.positive?
-      pixel_scale = scale == :pixel || (scale == :auto && image.width <= 32 && image.height <= 32)
+      pixel_scale = scale == :pixel || (scale == :auto && image.width <= ICON_SIZE && image.height <= ICON_SIZE)
       max_factor = [width / [image.width, 1].max, height / [image.height, 1].max].min
       if pixel_scale && max_factor > 1
         return image.scale_nearest(image.width * max_factor, image.height * max_factor)

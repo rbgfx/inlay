@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Show an array of images, charts, or paths side by side with `Inlay.show`, for example to compare a picture before and after a change. It printed only `#<Array>`.
 - Print a one-line summary from `Inlay.show` in pipes, logs, and other places without image output, where it printed nothing. If your script prints the return value itself, as in `puts Inlay.show(image)`, remove the `puts` to avoid a second line.
 - Print the summary instead of half blocks when a CI service runs the program in a terminal, which filled the log with escape codes. Set `TERMVAS_PROTOCOL` to draw images there.
 - Name the file in the summary of a path, as in `#<Pathname "photo.png" 640x480>`.

@@ -2,7 +2,8 @@
 
 module Inlay
   # An animation has either the frame rate `fps` or `delays`, the seconds that each frame stays.
-  Normalized = Struct.new(:image, :svg, :png, :frames, :fps, :delays, keyword_init: true) do
+  # `icons` marks a row of small images, which is enlarged like a single small image.
+  Normalized = Struct.new(:image, :svg, :png, :frames, :fps, :delays, :icons, keyword_init: true) do
     def displayable? = !!(image || svg || png || frames)
   end
 
@@ -19,6 +20,7 @@ module Inlay
       return from_value(object.to_inlay, allow_path: allow_path, seen: seen.merge(object.object_id => true)) if object.respond_to?(:to_inlay)
       return from_value(object, allow_path: allow_path, seen: seen) if object.is_a?(Hash)
       return from_path(object) if allow_path && path_value?(object)
+      return from_list(object) if allow_path && object.is_a?(Array)
 
       Normalized.new
     end
@@ -36,6 +38,24 @@ module Inlay
 
       nil
     end
+
+    # Places the images side by side. The space between them is 2% of their width, so that it stays visible after a reduction.
+    def from_list(objects)
+      items = objects.map { |object| object.is_a?(Array) ? Normalized.new : call(object, allow_path: true) }
+      return Normalized.new unless items.any? && items.all?(&:displayable?)
+
+      images = items.map { |item| terminal_image(item) }
+      return Normalized.new unless images.all?
+
+      gap = [images.sum(&:width) / 50, 2].max
+      row = Tessel::Image.new(images.sum(&:width) + gap * (images.length - 1), images.map(&:height).max)
+      images.reduce(0) do |left, image|
+        row.blit(image, left, 0, blend: :copy)
+        left + image.width + gap
+      end
+      Normalized.new(image: row, icons: images.all? { |image| image.width <= Sizer::ICON_SIZE && image.height <= Sizer::ICON_SIZE })
+    end
+    private_class_method :from_list
 
     def from_value(value, allow_path:, seen:)
       raise Error, "recursive to_inlay result" if seen[value.object_id]
