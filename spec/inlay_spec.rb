@@ -127,7 +127,7 @@ RSpec.describe Inlay do
         Process.wait(pid)
       end
 
-      expect(drawn.lines.first.scan("▀".b).length).to eq(30)
+      expect(drawn.lines.first.gsub(/\e\[[\d;]*[A-Za-z]/n, "").force_encoding(Encoding::UTF_8).delete("\r\n").length).to eq(30)
     end
   end
 
@@ -229,7 +229,7 @@ RSpec.describe Inlay do
       expect([fitted.width, fitted.height]).to eq([12, 10])
       expect(fitted.bytes.bytes.each_slice(4).to_a).to eq([[100, 0, 50, 255]] * 60 + [[0, 255, 0, 255]] * 60)
       expect(Inlay::TerminalOutput.write(large, protocol: :blocks, output: output, env: {})).to be(true)
-      expect(output.string).to include("\e[38;2;100;0;50m", "\e[38;2;0;255;0m")
+      expect(output.string).to include("\e[48;2;100;0;50m", "\e[48;2;0;255;0m")
     end
 
     it "averages transparent pixels by their alpha" do
@@ -367,7 +367,7 @@ RSpec.describe Inlay do
 
     expect(played).to be(true)
     expect(output.string).to start_with("\e[?25l\n\n\e[2A\e7\e8")
-    expect(output.string.scan(/38;2;(\d+);0;(\d+)/).each_slice(2).map(&:first)).to eq([%w[255 0], %w[0 255]] * 2)
+    expect(output.string.scan(/48;2;(\d+);0;(\d+)/).each_slice(2).map(&:first)).to eq([%w[255 0], %w[0 255]] * 2)
     expect(output.string).to end_with("\e8\e[1B\r\n\e[?25h")
   end
 
