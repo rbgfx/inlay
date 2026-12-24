@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.0] - 2026-12-24
 
 - Show an array of images, charts, or paths side by side with `Inlay.show`, for example to compare a picture before and after a change. It printed only `#<Array>`.
 - Print a one-line summary from `Inlay.show` in pipes, logs, and other places without image output, where it printed nothing. If your script prints the return value itself, as in `puts Inlay.show(image)`, remove the `puts` to avoid a second line.
