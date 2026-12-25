@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Place more than four images in rows with `Inlay.show(Dir["icons/*.png"])`. They were in one line, so 30 images were reduced to two pixels each in a terminal of 80 columns.
+
 ## [0.4.0] - 2026-12-25
 
 - Summarize RBGL framebuffers and textures, Gesso sketches, and Inkplot charts inside arrays, hashes, and objects at the IRB and Pry prompts, as Tessel images already were. A 320x240 framebuffer in a hash printed over 100,000 lines.

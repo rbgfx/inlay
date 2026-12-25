@@ -39,7 +39,8 @@ module Inlay
       nil
     end
 
-    # Places the images side by side. The space between them is 2% of their width, so that it stays visible after a reduction.
+    # Places the images side by side, and more than four in rows.
+    # The space between them is 2% of the width, so that it stays visible after a reduction.
     def from_list(objects)
       items = objects.map { |object| object.is_a?(Array) ? Normalized.new : call(object, allow_path: true) }
       return Normalized.new unless items.any? && items.all?(&:displayable?)
@@ -47,15 +48,28 @@ module Inlay
       images = items.map { |item| terminal_image(item) }
       return Normalized.new unless images.all?
 
-      gap = [images.sum(&:width) / 50, 2].max
-      row = Tessel::Image.new(images.sum(&:width) + gap * (images.length - 1), images.map(&:height).max)
-      images.reduce(0) do |left, image|
-        row.blit(image, left, 0, blend: :copy)
-        left + image.width + gap
+      rows = images.each_slice(columns_for(images)).to_a
+      widths = rows.first.each_index.map { |column| rows.filter_map { |row| row[column]&.width }.max }
+      heights = rows.map { |row| row.map(&:height).max }
+      gap = [widths.sum / 50, 2].max
+      sheet = Tessel::Image.new(widths.sum + gap * (widths.length - 1), heights.sum + gap * (heights.length - 1))
+      rows.each_with_index do |row, y|
+        top = heights.first(y).sum + gap * y
+        row.each_with_index { |image, x| sheet.blit(image, widths.first(x).sum + gap * x, top, blend: :copy) }
       end
-      Normalized.new(image: row, icons: images.all? { |image| image.width <= Sizer::ICON_SIZE && image.height <= Sizer::ICON_SIZE })
+      Normalized.new(image: sheet, icons: images.all? { |image| image.width <= Sizer::ICON_SIZE && image.height <= Sizer::ICON_SIZE })
     end
     private_class_method :from_list
+
+    # The number of columns that shows the images largest in a terminal, which is about twice as wide as high.
+    def columns_for(images)
+      return images.length if images.length <= 4
+
+      width = [images.map(&:width).max, 1].max
+      height = [images.map(&:height).max, 1].max
+      (1..images.length).max_by { |columns| [2.0 / (columns * width), 1.0 / (images.length.ceildiv(columns) * height)].min }
+    end
+    private_class_method :columns_for
 
     def from_value(value, allow_path:, seen:)
       raise Error, "recursive to_inlay result" if seen[value.object_id]
