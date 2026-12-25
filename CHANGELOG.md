@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.4.0] - 2026-12-25
 
 - Summarize RBGL framebuffers and textures, Gesso sketches, and Inkplot charts inside arrays, hashes, and objects at the IRB and Pry prompts, as Tessel images already were. A 320x240 framebuffer in a hash printed over 100,000 lines.
 - Store a short summary of these objects in Jupyter notebooks also when their gem is loaded after `inlay/iruby`. A 320x240 framebuffer added 3.8 MB to the notebook file.
-- Show Glaze shaders as an image in IRB, Pry, and Jupyter notebooks, and print the message of a shader with a mistake. This needs an rlsl version newer than 1.1.0.
+- Show Glaze shaders as an image in IRB, Pry, and Jupyter notebooks, and print the message of a shader with a mistake. This needs rlsl 1.2.0 or newer.
 
 ## [0.3.0] - 2026-12-24
 
