@@ -108,7 +108,9 @@ module Inlay
       bytes = File.binread(value)
       return from_gif(value.to_s) if bytes.start_with?("GIF8")
 
-      Normalized.new(image: Tessel.decode(bytes, max_pixels: Inlay.config.max_source_pixels))
+      image = Tessel.decode(bytes, max_pixels: Inlay.config.max_source_pixels)
+      # Phones store many photos sideways.
+      Normalized.new(image: image.respond_to?(:upright) ? image.upright : image)
     end
     private_class_method :from_path
 
