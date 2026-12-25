@@ -115,4 +115,6 @@ module Inlay
   end
 end
 
+# Shaders of Glaze and RLSL need the source of their blocks, which Ruby drops after it evaluated a cell. IRB does the same.
+RubyVM.keep_script_lines = true if defined?(RubyVM) && RubyVM.respond_to?(:keep_script_lines=)
 Inlay::IRubyIntegration.install

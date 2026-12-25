@@ -15,7 +15,15 @@ module Inlay
       end,
       "Gesso::Sketch" => ->(sketch) { sketch.canvas },
       "Retouch::Pipeline" => ->(pipeline) { pipeline.to_image },
-      "Flipbook::Animation" => ->(animation) { { frames: animation.frames, delays: animation.delays } }
+      "Flipbook::Animation" => ->(animation) { { frames: animation.frames, delays: animation.delays } },
+      "Glaze::Definition" => lambda do |definition|
+        { png: lambda do
+          Glaze::Runners::CPU.new(definition).render(width: 480, height: 270)
+        rescue StandardError => error
+          # Prompts and notebooks hide the errors of a display, but a shader with a mistake needs its message.
+          warn "glaze: #{error.message}"
+        end }
+      end
     }.freeze
     private_constant :OPTIONAL
 
