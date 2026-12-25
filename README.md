@@ -25,7 +25,7 @@ image = Tessel.read("brick.png").scale_nearest(64, 64)
 image
 ```
 
-The results of the other rbgfx gems display too: RBGL framebuffers and textures, Inkplot charts, Gesso sketches, Retouch pipelines, and the first frame of Flipbook animations.
+The results of the other rbgfx gems display too: RBGL framebuffers and textures, Inkplot charts, Gesso sketches, Glaze shaders, Retouch pipelines, and the first frame of Flipbook animations.
 
 ```ruby
 Retouch.open("photo.png").resize("320x").round(12)

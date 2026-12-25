@@ -426,6 +426,20 @@ RSpec.describe Inlay do
     expect(described_class.normalize(texture_class.new).image.bytes.bytes).to eq([5, 6, 7, 8])
   end
 
+  it "renders Glaze shaders and prints the message of a mistake" do
+    picture = image
+    stub_const("Glaze", Module.new)
+    stub_const("Glaze::Definition", Struct.new(:valid))
+    runner = Struct.new(:definition) do
+      define_method(:render) { |width:, height:| definition.valid ? picture : raise("unknown function foo") }
+    end
+    stub_const("Glaze::Runners", Module.new)
+    stub_const("Glaze::Runners::CPU", runner)
+
+    expect(described_class.show_result(Glaze::Definition.new(true))).to eq("#<Glaze::Definition 2x1>")
+    expect { described_class.show_result(Glaze::Definition.new(false)) }.to output("glaze: unknown function foo\n").to_stderr
+  end
+
   it "adapts the results of Gesso, Retouch, and Flipbook when they are loaded" do
     picture = image
     stub_const("Gesso", Module.new)
