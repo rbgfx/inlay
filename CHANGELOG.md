@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.5.0] - 2026-12-25
 
 - Place more than four images in rows with `Inlay.show(Dir["icons/*.png"])`. They were in one line, so 30 images were reduced to two pixels each in a terminal of 80 columns.
 
