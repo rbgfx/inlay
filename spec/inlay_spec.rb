@@ -318,13 +318,33 @@ RSpec.describe Inlay do
     expect(Inlay.show({ frames: [image, image], fps: 12 }, protocol: :kitty)).to eq("#<Hash 2x1 frames=2>")
   end
 
+  it "shows the path of a photo upright" do
+    skip "needs Tessel 0.4" unless Tessel::Image.method_defined?(:upright)
+
+    Dir.mktmpdir do |directory|
+      # A red and a blue pixel side by side, which the Exif data turns by 90 degrees.
+      png = Tessel::PNG.encode(Tessel::Image.from_rgba(2, 1, [255, 0, 0, 255, 0, 0, 255, 255].pack("C*")))
+      exif = "MM\0*".b + [8, 1, 0x112, 3, 1, 6, 0].pack("NnnnNnn")
+      chunk = [exif.bytesize].pack("N") + "eXIf" + exif + [Zlib.crc32("eXIf".b + exif)].pack("N")
+      path = File.join(directory, "photo.png")
+      File.binwrite(path, png.byteslice(0, 33) + chunk + png.byteslice(33..))
+
+      expect(Inlay::TerminalOutput).to receive(:write) do |image, **|
+        expect([image.width, image.height, image[0, 0]]).to eq([1, 2, [255, 0, 0, 255]])
+        true
+      end
+      described_class.show(path)
+    end
+  end
+
   it "names the problem with an image path that it cannot show" do
     Dir.mktmpdir do |directory|
       jpeg = File.join(directory, "photo.JPG")
       File.binwrite(jpeg, "\xFF\xD8\xFF\xE0".b)
 
       expect { described_class.show(File.join(directory, "missing.png")) }.to raise_error(Errno::ENOENT, /missing\.png/)
-      expect { described_class.show(jpeg) }.to raise_error(Tessel::UnsupportedError)
+      # Tessel 0.5 reads JPEG files and calls this one broken.
+      expect { described_class.show(jpeg) }.to raise_error(ArgumentError, /JPEG|image format/)
     end
   end
 

@@ -74,7 +74,7 @@ Inlay.config.max_rows = 30
 
 Where Inlay cannot draw, for example in a pipe or a CI log, `Inlay.show` and `Inlay.play` print one line instead, such as `#<Tessel::Image 64x64>` or `#<String "brick.png" 64x64>`. Both methods also return this summary.
 
-Images larger than the terminal, such as screenshots, are reduced to fit. Explicit calls also accept the path of a PNG, BMP, PPM, or GIF file. A missing file or an unsupported image format raises an error:
+Images larger than the terminal, such as screenshots, are reduced to fit. Explicit calls also accept the path of a PNG, BMP, PPM, or GIF file, and of a JPEG file with Tessel 0.5 or newer. A missing file or an unsupported image format raises an error:
 
 ```ruby
 Inlay.show("screenshot.png")
