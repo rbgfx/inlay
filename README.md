@@ -80,7 +80,7 @@ Images larger than the terminal, such as screenshots, are reduced to fit. Explic
 Inlay.show("screenshot.png")
 ```
 
-Pass an array to see images side by side, for example before and after a change. It can hold everything that `Inlay.show` accepts, such as images, charts, and paths:
+Pass an array to see images side by side, for example before and after a change. More than four images are placed in rows. It can hold everything that `Inlay.show` accepts, such as images, charts, and paths:
 
 ```ruby
 Inlay.show([image, image.flip_horizontal])

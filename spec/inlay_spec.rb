@@ -72,6 +72,16 @@ RSpec.describe Inlay do
       end
     end
 
+    it "places more than four images in rows" do
+      images = Array.new(10) { |index| Tessel::Image.new(index == 4 ? 30 : 20, index == 9 ? 25 : 20, fill: [index, 0, 0, 255]) }
+      sheet, = shown(images)
+      places = images.each_index.map { |index| (0...sheet.height).to_a.product((0...sheet.width).to_a).find { |y, x| sheet[x, y] == [index, 0, 0, 255] } }
+
+      expect(places).to eq([0, 22, 44].product([0, 22, 44, 66]).first(10).map { |y, x| [y, x + (x > 0 ? 10 : 0)] })
+      expect([sheet.width, sheet.height]).to eq([96, 69])
+      expect(shown(images.first(4)).first.height).to eq(20)
+    end
+
     it "enlarges a row of small images like a single one" do
       large = Tessel::Image.new(33, 4)
 
