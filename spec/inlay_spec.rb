@@ -180,7 +180,7 @@ RSpec.describe Inlay do
     Inlay.config.background = "#ffffff"
     Inlay::TerminalOutput.write(pixels, **options)
     expect(output.string).to start_with("\e[38;2;255;255;255m\e[48;2;227;127;127m")
-    expect { Inlay.config.background = "white" }.to raise_error(ArgumentError)
+    expect { Inlay.config.background = "whitish" }.to raise_error(ArgumentError)
   ensure
     Inlay.config.background = background
   end
