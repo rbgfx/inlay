@@ -57,6 +57,23 @@ module Inlay
       end
     end
 
+    # Shows two images and what differs between them, side by side. Returns a sentence about the difference.
+    def diff(before, after, **options)
+      begin
+        require "lookalike"
+      rescue LoadError
+        raise Error, "Inlay.diff needs Lookalike; run `gem install lookalike`"
+      end
+      images = [before, after].map do |object|
+        Normalizer.terminal_image(normalize(object, allow_path: true)) or raise ArgumentError, "not an image: #{Summary.call(object, Normalized.new)}"
+      end
+      result = Lookalike.compare(*images)
+      show(result.diff_pixels.zero? ? images : [*images, result.diff_image], **options)
+      return "no differing pixels" if result.diff_pixels.zero?
+
+      "#{result.diff_pixels} differing pixels in #{result.bounding_box.join(",")}"
+    end
+
     # Shows a result at a prompt. Returns nil for an object that is not displayable.
     def show_result(object, protocol: nil)
       normalized = normalize(object)
