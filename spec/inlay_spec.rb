@@ -103,6 +103,21 @@ RSpec.describe Inlay do
       expect(shown([image, image], scale: :none).last).to eq(:none)
     end
 
+    it "reads large JPEG photos at a common part of their size, and still names the full size" do
+      skip "needs a newer Tessel" unless Tessel.respond_to?(:size)
+
+      Dir.mktmpdir do |directory|
+        paths = { "large.jpg" => [400, 200, "#3366cc"], "small.jpg" => [200, 100, "#cc6633"] }.map do |name, (width, height, color)|
+          File.join(directory, name).tap { |path| Tessel::Image.new(width, height, fill: color).write(path) }
+        end
+        row, = shown(paths, protocol: :blocks, width: 60)
+
+        expect([row.width, row.height]).to eq([100 + 3 + 50, 50])
+        expect(described_class.show(paths, protocol: :blocks, width: 60)).to eq("#<Array 612x200>")
+        expect(shown([paths.first, image], protocol: :blocks, width: 60).first.height).to eq(200)
+      end
+    end
+
     it "prints the class of an array with other values" do
       [[], [image, 1], [image, nil], [[image]]].each do |value|
         expect { expect(described_class.show(value)).to eq("#<Array>") }.to output("#<Array>\n").to_stdout

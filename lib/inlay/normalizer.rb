@@ -21,8 +21,8 @@ module Inlay
 
       return from_value(object.to_inlay, allow_path: allow_path, seen: seen.merge(object.object_id => true)) if object.respond_to?(:to_inlay)
       return from_value(object, allow_path: allow_path, seen: seen) if object.is_a?(Hash)
-      return from_path(object, box) if allow_path && path_value?(object)
-      return from_list(object) if allow_path && object.is_a?(Array)
+      return from_path(object, box && reduction([object], box)) if allow_path && path_value?(object)
+      return from_list(object, box) if allow_path && object.is_a?(Array)
 
       Normalized.new
     end
@@ -43,33 +43,47 @@ module Inlay
 
     # Places the images side by side, and more than four in rows.
     # The space between them is 2% of the width, so that it stays visible after a reduction.
-    def from_list(objects)
-      items = objects.map { |object| object.is_a?(Array) ? Normalized.new : call(object, allow_path: true) }
+    def from_list(objects, box)
+      divisor = reduction(objects, box) if box && objects.any?
+      items = objects.map do |object|
+        next Normalized.new if object.is_a?(Array)
+
+        divisor ? from_path(object, divisor) : call(object, allow_path: true)
+      end
       return Normalized.new unless items.any? && items.all?(&:displayable?)
 
       images = items.map { |item| terminal_image(item) }
       return Normalized.new unless images.all?
 
-      rows = images.each_slice(columns_for(images)).to_a
-      widths = rows.first.each_index.map { |column| rows.filter_map { |row| row[column]&.width }.max }
-      heights = rows.map { |row| row.map(&:height).max }
-      gap = [widths.sum / 50, 2].max
-      sheet = Tessel::Image.new(widths.sum + gap * (widths.length - 1), heights.sum + gap * (heights.length - 1))
-      rows.each_with_index do |row, y|
+      sizes = items.zip(images).map { |item, image| item.size || [image.width, image.height] }
+      columns = columns_for(sizes)
+      widths, heights, gap = layout(images.map { |image| [image.width, image.height] }, columns)
+      sheet = Tessel::Image.new(*sheet_size(widths, heights, gap))
+      images.each_slice(columns).with_index do |row, y|
         top = heights.first(y).sum + gap * y
         row.each_with_index { |image, x| sheet.blit(image, widths.first(x).sum + gap * x, top, blend: :copy) }
       end
-      Normalized.new(image: sheet, icons: images.all? { |image| image.width <= Sizer::ICON_SIZE && image.height <= Sizer::ICON_SIZE })
+      Normalized.new(image: sheet, icons: sizes.flatten.max <= Sizer::ICON_SIZE, size: (sheet_size(*layout(sizes, columns)) if divisor))
     end
     private_class_method :from_list
 
-    # The number of columns that shows the images largest in a terminal, which is about twice as wide as high.
-    def columns_for(images)
-      return images.length if images.length <= 4
+    # The widths of the columns, the heights of the rows, and the space between them.
+    def layout(sizes, columns)
+      rows = sizes.each_slice(columns).to_a
+      widths = rows.first.each_index.map { |column| rows.filter_map { |row| row[column]&.first }.max }
+      [widths, rows.map { |row| row.map(&:last).max }, [widths.sum / 50, 2].max]
+    end
+    private_class_method :layout
 
-      width = [images.map(&:width).max, 1].max
-      height = [images.map(&:height).max, 1].max
-      (1..images.length).max_by { |columns| [2.0 / (columns * width), 1.0 / (images.length.ceildiv(columns) * height)].min }
+    def sheet_size(widths, heights, gap) = [widths, heights].map { |sides| sides.sum + gap * (sides.length - 1) }
+    private_class_method :sheet_size
+
+    # The number of columns that shows the images largest in a terminal, which is about twice as wide as high.
+    def columns_for(sizes)
+      return sizes.length if sizes.length <= 4
+
+      width, height = sizes.transpose.map { |sides| [sides.max, 1].max }
+      (1..sizes.length).max_by { |columns| [2.0 / (columns * width), 1.0 / (sizes.length.ceildiv(columns) * height)].min }
     end
     private_class_method :columns_for
 
@@ -106,16 +120,27 @@ module Inlay
     end
     private_class_method :positive_number?
 
-    def from_path(value, box = nil)
+    # How many times smaller photos can be read without being smaller than they are shown together in the box.
+    # Returns nothing with other images, which are always read at full size.
+    def reduction(paths, box)
+      return unless Tessel.respond_to?(:size) && paths.all? { |path| path_value?(path) && File.binread(path, 3) == "\xFF\xD8\xFF".b }
+
+      sizes = paths.map { |path| Tessel.size(path) }
+      # A photo can be on its side, so this is enough for both directions.
+      scales = sizes.map { |size| [size, size.reverse].map { |sides| box.zip(sides).map { |space, side| space.fdiv(side) }.min }.max }
+      scale = [*scales, Math.sqrt(box.inject(:*).fdiv(sizes.sum { |size| size.inject(:*) }))].min
+      [8, 4, 2].find { |divisor| divisor * scale <= 1 } || 1
+    end
+    private_class_method :reduction
+
+    def from_path(value, divisor = nil)
       bytes = File.binread(value)
       return from_gif(value.to_s) if bytes.start_with?("GIF8")
 
       options = { max_pixels: Inlay.config.max_source_pixels }
-      if box && bytes.start_with?("\xFF\xD8\xFF".b) && Tessel.respond_to?(:size)
+      if divisor
         size = Tessel.size(value)
-        # The photo can be on its side, so this is enough for both directions.
-        scale = [size, size.reverse].map { |sides| box.zip(sides).map { |space, side| space.fdiv(side) }.min }.max
-        options[:min_size] = size.map { |side| side * scale }
+        options[:min_size] = size.map { |side| side.fdiv(divisor) }
       end
       image = Tessel.decode(bytes, **options)
       size = size.reverse if size && image.orientation > 4
