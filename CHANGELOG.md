@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Show what differs between two images with `Inlay.diff`, which needs the optional Lookalike gem.
+- Show large JPEG files sooner when `Inlay.show` gets their path, by reading them at the size that the terminal needs. A photo of 12 megapixels takes about 0.8 seconds in place of 5.7 with half blocks. Needs a Tessel newer than 0.5.0.
 
 ## [0.6.0] - 2026-12-25
 

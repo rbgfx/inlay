@@ -12,6 +12,20 @@ module Inlay
       raise ArgumentError, "unknown scale mode: #{scale}" unless %i[auto fit pixel none].include?(scale)
       return image if image.width.zero? || image.height.zero?
 
+      width, height = space(width: width, height: height, columns: columns, rows: rows, protocol: protocol, env: env)
+      pixel_scale = scale == :pixel || (scale == :auto && image.width <= ICON_SIZE && image.height <= ICON_SIZE)
+      max_factor = [width / [image.width, 1].max, height / [image.height, 1].max].min
+      if pixel_scale && max_factor > 1
+        return image.scale_nearest(image.width * max_factor, image.height * max_factor)
+      end
+      return image if image.width <= width && image.height <= height
+
+      factor = [width.to_f / image.width, height.to_f / image.height, 1.0].min
+      resize_area(image, [(image.width * factor).floor, 1].max, [(image.height * factor).floor, 1].max)
+    end
+
+    # The width and the height in pixels that an image can take.
+    def space(width: nil, height: nil, columns: nil, rows: nil, protocol: :blocks, env: ENV)
       terminal = Termvas::Terminal.new(input: $stdout, alt_screen: false, env: env)
       terminal_columns, terminal_rows = terminal.size
       columns ||= terminal_columns
@@ -29,15 +43,8 @@ module Inlay
       width = [Integer(width || available_width), available_width].min
       height = [Integer(height || available_height), available_height].min
       raise ArgumentError, "display dimensions must be positive" unless width.positive? && height.positive?
-      pixel_scale = scale == :pixel || (scale == :auto && image.width <= ICON_SIZE && image.height <= ICON_SIZE)
-      max_factor = [width / [image.width, 1].max, height / [image.height, 1].max].min
-      if pixel_scale && max_factor > 1
-        return image.scale_nearest(image.width * max_factor, image.height * max_factor)
-      end
-      return image if image.width <= width && image.height <= height
 
-      factor = [width.to_f / image.width, height.to_f / image.height, 1.0].min
-      resize_area(image, [(image.width * factor).floor, 1].max, [(image.height * factor).floor, 1].max)
+      [width, height]
     end
 
     def resize_area(image, width, height)

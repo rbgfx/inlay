@@ -16,7 +16,7 @@ module Inlay
 
     def call(object, normalized)
       image = normalized.image || (normalized.frames&.first if normalized.frames)
-      dimensions = image ? " #{image.width}x#{image.height}" : ""
+      dimensions = image ? " #{(normalized.size || [image.width, image.height]).join("x")}" : ""
       name = case object
       when Tessel::Image then "Tessel::Image"
       else object.class.name || object.class.to_s
