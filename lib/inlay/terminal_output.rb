@@ -2,6 +2,9 @@
 
 module Inlay
   module TerminalOutput
+    PROTOCOLS = %i[kitty iterm2 sixel blocks none].freeze
+    private_constant :PROTOCOLS
+
     module_function
 
     def protocol(output: $stdout, env: ENV)
@@ -17,6 +20,8 @@ module Inlay
     # The width and the height in pixels that an image can take. Without a terminal, one pixel is enough.
     def space(width: nil, height: nil, protocol: nil, output: $stdout, env: ENV)
       selected = (protocol || self.protocol(output: output, env: env)).to_sym
+      raise ArgumentError, "unknown protocol: #{selected}; use :kitty, :iterm2, :sixel, :blocks, or :none" unless PROTOCOLS.include?(selected)
+
       selected == :none ? [1, 1] : Sizer.space(width: width, height: height, protocol: selected, env: env)
     end
 

@@ -169,6 +169,10 @@ RSpec.describe Inlay do
     end
   end
 
+  it "names an unknown protocol even where no image can be drawn" do
+    expect { Inlay.show(image, protocol: :kity) }.to raise_error(ArgumentError, "unknown protocol: kity; use :kitty, :iterm2, :sixel, :blocks, or :none")
+  end
+
   it "writes through the selected Termvas encoder only to a TTY" do
     output = Class.new(StringIO) { def tty? = true }.new
 
