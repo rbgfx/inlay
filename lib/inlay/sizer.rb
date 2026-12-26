@@ -9,7 +9,7 @@ module Inlay
 
     def fit(image, width: nil, height: nil, scale: :auto, columns: nil, rows: nil, protocol: :blocks, env: ENV)
       raise TypeError, "expected a Tessel::Image" unless image.is_a?(Tessel::Image)
-      raise ArgumentError, "unknown scale mode: #{scale}" unless %i[auto fit pixel none].include?(scale)
+      raise ArgumentError, "unknown scale mode: #{scale}; use auto, fit, pixel, or none" unless %i[auto fit pixel none].include?(scale)
       return image if image.width.zero? || image.height.zero?
 
       width, height = space(width: width, height: height, columns: columns, rows: rows, protocol: protocol, env: env)
