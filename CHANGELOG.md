@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Show what differs between two images with `Inlay.diff`, which needs the optional Lookalike gem.
+
 ## [0.6.0] - 2026-12-25
 
 - Turn photos upright when `Inlay.show` gets their path. Photos from a phone lay on their side. Reading JPEG files needs Tessel 0.5 or newer.

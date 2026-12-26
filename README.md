@@ -87,6 +87,12 @@ Inlay.show([image, image.flip_horizontal])
 Inlay.show(Dir["icons/*.png"].sort)
 ```
 
+`Inlay.diff` adds a third image that marks the differing pixels, and returns their number and area. It needs the optional [Lookalike](https://github.com/rbgfx/lookalike) gem:
+
+```ruby
+Inlay.diff("before.png", "after.png") # => "2340 differing pixels in 120,40,90,26"
+```
+
 `Inlay.show` displays the first frame of an animation. `Inlay.play` plays all of them in place:
 
 ```ruby

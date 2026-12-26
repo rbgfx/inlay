@@ -48,6 +48,19 @@ RSpec.describe Inlay do
     file&.unlink
   end
 
+  it "shows two images with their difference" do
+    other = image.dup
+    other[1, 0] = [0, 0, 0, 255]
+    shown = []
+    allow(Inlay::TerminalOutput).to receive(:write) { |row, **| shown << row }
+
+    expect(described_class.diff(image, { png: Tessel::PNG.encode(other) }, width: 20)).to eq("1 differing pixels in 1,0,1,1")
+    expect(described_class.diff(image, image)).to eq("no differing pixels")
+    expect(shown.map(&:width)).to eq([2 * 3 + 2 * 2, 2 * 2 + 2])
+    expect(shown[0].crop(4, 0, 2, 1).bytes).to eq(other.bytes)
+    expect { described_class.diff(image, 5) }.to raise_error(ArgumentError, "not an image: #<Integer>")
+  end
+
   describe "an array of images" do
     let(:other) { Tessel::Image.new(4, 3, fill: "#00ff00") }
 
