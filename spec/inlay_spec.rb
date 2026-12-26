@@ -350,6 +350,28 @@ RSpec.describe Inlay do
     end
   end
 
+  it "reads a large JPEG photo at a part of its size, and still names its full size" do
+    skip "needs Tessel 0.6" unless Tessel.respond_to?(:size)
+
+    Dir.mktmpdir do |directory|
+      jpeg = Tessel::JPEG.encode(Tessel::Image.new(400, 200, fill: "#3366cc"))
+      exif = "Exif\0\0MM\0*".b + [8, 1, 0x112, 3, 1, 6, 0].pack("NnnnNnn")
+      upright, turned = %w[upright.jpg turned.jpg].map { |name| File.join(directory, name) }
+      File.binwrite(upright, jpeg)
+      File.binwrite(turned, jpeg.sub("\xFF\xD8".b) { "\xFF\xD8\xFF\xE1".b + [exif.bytesize + 2].pack("n") + exif })
+      read = []
+      allow(Inlay::TerminalOutput).to receive(:write) { |image, **| read << [image.width, image.height] }
+
+      expect(described_class.show(upright, protocol: :blocks, width: 40)).to eq('#<String "upright.jpg" 400x200>')
+      expect(described_class.show(Pathname(turned), protocol: :blocks, width: 20)).to eq('#<Pathname "turned.jpg" 200x400>')
+      described_class.show(upright, protocol: :blocks, width: 51)
+      expect(read).to eq([[50, 25], [25, 50], [100, 50]])
+      expect(described_class.normalize(upright, allow_path: true).image.width).to eq(400)
+      described_class.show(upright, protocol: :none)
+      expect(read.last).to eq([50, 25])
+    end
+  end
+
   it "names the problem with an image path that it cannot show" do
     Dir.mktmpdir do |directory|
       jpeg = File.join(directory, "photo.JPG")

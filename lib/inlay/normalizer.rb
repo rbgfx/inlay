@@ -3,14 +3,16 @@
 module Inlay
   # An animation has either the frame rate `fps` or `delays`, the seconds that each frame stays.
   # `icons` marks a row of small images, which is enlarged like a single small image.
-  Normalized = Struct.new(:image, :svg, :png, :frames, :fps, :delays, :icons, keyword_init: true) do
+  # `size` is the size of a photo whose image is smaller than the file.
+  Normalized = Struct.new(:image, :svg, :png, :frames, :fps, :delays, :icons, :size, keyword_init: true) do
     def displayable? = !!(image || svg || png || frames)
   end
 
   module Normalizer
     module_function
 
-    def call(object, allow_path: false, seen: {})
+    # A photo can come out smaller than its file, but not smaller than it is shown in the box.
+    def call(object, allow_path: false, seen: {}, box: nil)
       raise Error, "recursive to_inlay result" if seen[object.object_id]
 
       converted = Adapters.convert(object)
@@ -19,7 +21,7 @@ module Inlay
 
       return from_value(object.to_inlay, allow_path: allow_path, seen: seen.merge(object.object_id => true)) if object.respond_to?(:to_inlay)
       return from_value(object, allow_path: allow_path, seen: seen) if object.is_a?(Hash)
-      return from_path(object) if allow_path && path_value?(object)
+      return from_path(object, box) if allow_path && path_value?(object)
       return from_list(object) if allow_path && object.is_a?(Array)
 
       Normalized.new
@@ -104,13 +106,21 @@ module Inlay
     end
     private_class_method :positive_number?
 
-    def from_path(value)
+    def from_path(value, box = nil)
       bytes = File.binread(value)
       return from_gif(value.to_s) if bytes.start_with?("GIF8")
 
-      image = Tessel.decode(bytes, max_pixels: Inlay.config.max_source_pixels)
+      options = { max_pixels: Inlay.config.max_source_pixels }
+      if box && bytes.start_with?("\xFF\xD8\xFF".b) && Tessel.respond_to?(:size)
+        size = Tessel.size(value)
+        # The photo can be on its side, so this is enough for both directions.
+        scale = [size, size.reverse].map { |sides| box.zip(sides).map { |space, side| space.fdiv(side) }.min }.max
+        options[:min_size] = size.map { |side| side * scale }
+      end
+      image = Tessel.decode(bytes, **options)
+      size = size.reverse if size && image.orientation > 4
       # Phones store many photos sideways.
-      Normalized.new(image: image.respond_to?(:upright) ? image.upright : image)
+      Normalized.new(image: image.respond_to?(:upright) ? image.upright : image, size: size)
     end
     private_class_method :from_path
 

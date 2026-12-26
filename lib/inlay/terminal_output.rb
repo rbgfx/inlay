@@ -14,6 +14,12 @@ module Inlay
       selected
     end
 
+    # The width and the height in pixels that an image can take. Without a terminal, one pixel is enough.
+    def space(width: nil, height: nil, protocol: nil, output: $stdout, env: ENV)
+      selected = (protocol || self.protocol(output: output, env: env)).to_sym
+      selected == :none ? [1, 1] : Sizer.space(width: width, height: height, protocol: selected, env: env)
+    end
+
     def write(image, width: nil, height: nil, scale: :auto, protocol: nil, output: $stdout, env: ENV)
       selected = (protocol || self.protocol(output: output, env: env)).to_sym
       return false unless drawable?(image, selected, output: output, env: env)
