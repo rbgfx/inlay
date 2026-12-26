@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Raise an error for an unknown `protocol:` in `Inlay.show`. Outside a terminal, a typing mistake went unnoticed.
+
 ## [0.7.0] - 2026-12-26
 
 - Show what differs between two images with `Inlay.diff`, which needs the optional Lookalike gem.
