@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.7.1] - 2026-12-26
 
 - Raise an error for an unknown `protocol:` in `Inlay.show`. Outside a terminal, a typing mistake went unnoticed.
 - Name the valid values when an option has an unknown one.
