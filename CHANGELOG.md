@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Raise an error for an unknown `protocol:` in `Inlay.show`. Outside a terminal, a typing mistake went unnoticed.
+- Name the valid values when an option has an unknown one.
 
 ## [0.7.0] - 2026-12-26
 
