@@ -65,7 +65,7 @@ module Inlay
         raise Error, "Inlay.diff needs Lookalike; run `gem install lookalike`"
       end
       images = [before, after].map do |object|
-        Normalizer.terminal_image(normalize(object, allow_path: true)) or raise ArgumentError, "not an image: #{Summary.call(object, Normalized.new)}"
+        Normalizer.terminal_image(Normalizer.call(object, allow_path: true, still: true)) or raise ArgumentError, "not an image: #{Summary.call(object, Normalized.new)}"
       end
       result = Lookalike.compare(*images)
       show(result.diff_pixels.zero? ? images : [*images, result.diff_image], **options)

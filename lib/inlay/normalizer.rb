@@ -4,15 +4,21 @@ module Inlay
   # An animation has either the frame rate `fps` or `delays`, the seconds that each frame stays.
   # `icons` marks a row of small images, which is enlarged like a single small image.
   # `size` is the size of a photo whose image is smaller than the file.
-  Normalized = Struct.new(:image, :svg, :png, :frames, :fps, :delays, :icons, :size, keyword_init: true) do
+  # `frame_count` is the number of frames in a file of which only the first one is read.
+  Normalized = Struct.new(:image, :svg, :png, :frames, :fps, :delays, :icons, :size, :frame_count, keyword_init: true) do
     def displayable? = !!(image || svg || png || frames)
   end
 
   module Normalizer
     module_function
 
+    # The frames of a file take 2 GB of memory at this limit. Flipbook allows less by default.
+    MAX_TOTAL_PIXELS = 500_000_000
+    private_constant :MAX_TOTAL_PIXELS
+
     # A photo can come out smaller than its file, but not smaller than it is shown in the box.
-    def call(object, allow_path: false, seen: {}, box: nil)
+    # With a box, or as a still image, a GIF file comes out as its first frame.
+    def call(object, allow_path: false, seen: {}, box: nil, still: !box.nil?)
       raise Error, "recursive to_inlay result" if seen[object.object_id]
 
       converted = Adapters.convert(object)
@@ -21,7 +27,7 @@ module Inlay
 
       return from_value(object.to_inlay, allow_path: allow_path, seen: seen.merge(object.object_id => true)) if object.respond_to?(:to_inlay)
       return from_value(object, allow_path: allow_path, seen: seen) if object.is_a?(Hash)
-      return from_path(object, box && reduction([object], box)) if allow_path && path_value?(object)
+      return from_path(object, box && reduction([object], box), still: still) if allow_path && path_value?(object)
       return from_list(object, box) if allow_path && object.is_a?(Array)
 
       Normalized.new
@@ -48,7 +54,7 @@ module Inlay
       items = objects.map do |object|
         next Normalized.new if object.is_a?(Array)
 
-        divisor ? from_path(object, divisor) : call(object, allow_path: true)
+        divisor ? from_path(object, divisor) : call(object, allow_path: true, still: true)
       end
       return Normalized.new unless items.any? && items.all?(&:displayable?)
 
@@ -133,9 +139,9 @@ module Inlay
     end
     private_class_method :reduction
 
-    def from_path(value, divisor = nil)
+    def from_path(value, divisor = nil, still: false)
       bytes = File.binread(value)
-      return from_gif(value.to_s) if bytes.start_with?("GIF8")
+      return from_gif(value.to_s, still) if bytes.start_with?("GIF8")
 
       options = { max_pixels: Inlay.config.max_source_pixels }
       if divisor
@@ -149,10 +155,14 @@ module Inlay
     end
     private_class_method :from_path
 
-    def from_gif(path)
+    def from_gif(path, still)
       require "flipbook"
       limit = { max_pixels: Inlay.config.max_source_pixels }
-      return call(Flipbook.read_animation(path, **limit)) if Flipbook.respond_to?(:read_animation)
+      if still && Flipbook.respond_to?(:info)
+        count = Flipbook.info(path, **limit)[:frames]
+        return Normalized.new(image: Flipbook.each_frame(path, **limit).first, frame_count: count)
+      end
+      return call(Flipbook.read_animation(path, max_total_pixels: MAX_TOTAL_PIXELS, **limit)) if Flipbook.respond_to?(:read_animation)
 
       # Flipbook 0.4.1 and older do not report delays.
       Normalized.new(frames: Flipbook.read(path, **limit), fps: 10)

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Play GIF files with up to 500 million pixels in all frames, such as long screen recordings. The limit was 100 million, or 5 seconds of 1280x720. With Flipbook 0.11.0 or newer, `Inlay.show` reads only the first frame, however long the file is.
 - Show images with twice the detail from left to right in terminals without an image protocol, such as Terminal and tmux, with Termvas 0.9.0 or newer. They are drawn with characters that split into two by two pixels, such as `▚`. Set `TERMVAS_PROTOCOL=blocks` for the half blocks of earlier versions. Animations still use half blocks.
 - Draw with `TERMVAS_PROTOCOL=quadrants`, which showed only the summary.
 

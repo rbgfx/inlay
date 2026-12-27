@@ -446,6 +446,22 @@ RSpec.describe Inlay do
       expect { described_class.show(Pathname(@path)) }.to output("#<Pathname \"animation.gif\" 2x2 frames=2>\n").to_stdout
     end
 
+    it "shows the first frame without the others" do
+      frames = self.frames
+      flipbook = Module.new
+      flipbook.define_singleton_method(:info) { |_path, **| { frames: 300 } }
+      flipbook.define_singleton_method(:each_frame) do |_path, **|
+        Enumerator.new do |yielder|
+          yielder << frames.first
+          raise "read more than the first frame"
+        end
+      end
+      stub_const("Flipbook", flipbook)
+
+      expect { described_class.show(@path) }.to output("#<String \"animation.gif\" 2x2 frames=300>\n").to_stdout
+      expect { described_class.show([@path, @path]) }.to output("#<Array 6x2>\n").to_stdout
+    end
+
     it "plays the frames with a Flipbook that does not report delays" do
       frames = self.frames
       flipbook = Module.new

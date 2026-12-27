@@ -93,7 +93,7 @@ Inlay.show(Dir["icons/*.png"].sort)
 Inlay.diff("before.png", "after.png") # => "2340 differing pixels in 120,40,90,26"
 ```
 
-`Inlay.show` displays the first frame of an animation. `Inlay.play` plays all of them in place:
+`Inlay.show` displays the first frame of an animation, and tells the number of frames. `Inlay.play` plays all of them in place:
 
 ```ruby
 Inlay.play("animation.gif", loops: 3)

@@ -22,8 +22,8 @@ module Inlay
       else object.class.name || object.class.to_s
       end
       name = "#{name} #{File.basename(object).inspect}" if image && (object.is_a?(String) || object.is_a?(Pathname))
-      frames = normalized.frames ? " frames=#{normalized.frames.length}" : ""
-      "#<#{name}#{dimensions}#{frames}>"
+      count = normalized.frame_count || normalized.frames&.length
+      "#<#{name}#{dimensions}#{" frames=#{count}" if count}>"
     end
   end
 end
