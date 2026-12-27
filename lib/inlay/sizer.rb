@@ -13,15 +13,21 @@ module Inlay
       return image if image.width.zero? || image.height.zero?
 
       width, height = space(width: width, height: height, columns: columns, rows: rows, protocol: protocol, env: env)
+      # Two pixels of quadrants take the place of one square pixel.
+      detail = protocol.to_sym == :quadrants ? 2 : 1
       pixel_scale = scale == :pixel || (scale == :auto && image.width <= ICON_SIZE && image.height <= ICON_SIZE)
       max_factor = [width / [image.width, 1].max, height / [image.height, 1].max].min
       if pixel_scale && max_factor > 1
-        return image.scale_nearest(image.width * max_factor, image.height * max_factor)
+        return image.scale_nearest(image.width * max_factor * detail, image.height * max_factor)
       end
-      return image if image.width <= width && image.height <= height
+      if image.width <= width && image.height <= height
+        return detail == 1 ? image : image.scale_nearest(image.width * detail, image.height)
+      end
 
       factor = [width.to_f / image.width, height.to_f / image.height, 1.0].min
-      resize_area(image, [(image.width * factor).floor, 1].max, [(image.height * factor).floor, 1].max)
+      width, height = [image.width, image.height].map { |side| [(side * factor).floor, 1].max }
+      smooth = resize_area(image, [width * detail, image.width].min, height)
+      smooth.width == width * detail ? smooth : smooth.scale_nearest(width * detail, height)
     end
 
     # The width and the height in pixels that an image can take.
@@ -31,7 +37,7 @@ module Inlay
       columns ||= terminal_columns
       # The summary and the next prompt take a line each, which would scroll the top of a taller image away.
       rows ||= [terminal_rows - 2, 1].max
-      block_pixels = protocol.to_sym == :blocks
+      block_pixels = %i[quadrants blocks].include?(protocol.to_sym)
       cell_width, cell_height = terminal.cell_size
       available_width = columns * (block_pixels ? 1 : cell_width)
       available_height = [rows, Inlay.config.max_rows].min * (block_pixels ? 2 : cell_height)

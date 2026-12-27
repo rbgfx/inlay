@@ -170,7 +170,7 @@ RSpec.describe Inlay do
   end
 
   it "names an unknown protocol even where no image can be drawn" do
-    expect { Inlay.show(image, protocol: :kity) }.to raise_error(ArgumentError, "unknown protocol: kity; use :kitty, :iterm2, :sixel, :blocks, or :none")
+    expect { Inlay.show(image, protocol: :kity) }.to raise_error(ArgumentError, "unknown protocol: kity; use :kitty, :iterm2, :sixel, :quadrants, :blocks, or :none")
   end
 
   it "writes through the selected Termvas encoder only to a TTY" do
@@ -185,13 +185,32 @@ RSpec.describe Inlay do
     expect(Inlay::TerminalOutput.write(image, width: 2, height: 1, protocol: :blocks, output: output, env: { "INLAY" => "off" })).to be(false)
   end
 
-  it "falls back to half blocks inside tmux and GNU screen" do
+  it "falls back to characters inside tmux and GNU screen" do
+    characters = Termvas::Encoders.const_defined?(:Quadrants) ? :quadrants : :blocks
     output = Class.new(StringIO) { def tty? = true }.new
     env = { "KITTY_WINDOW_ID" => "1", "TMUX" => "/tmp/tmux,1,0" }
 
-    expect(Inlay::TerminalOutput.protocol(output: output, env: env)).to eq(:blocks)
-    expect(Inlay::TerminalOutput.protocol(output: output, env: { "KITTY_WINDOW_ID" => "1", "STY" => "1.ttys001" })).to eq(:blocks)
+    expect(Inlay::TerminalOutput.protocol(output: output, env: env)).to eq(characters)
+    expect(Inlay::TerminalOutput.protocol(output: output, env: { "KITTY_WINDOW_ID" => "1", "STY" => "1.ttys001" })).to eq(characters)
+    expect(Inlay::TerminalOutput.protocol(output: output, env: env.merge("TERMVAS_PROTOCOL" => "blocks"))).to eq(:blocks)
     expect(Inlay::TerminalOutput.protocol(output: output, env: env.merge("TERMVAS_PROTOCOL" => "sixel"))).to eq(:sixel)
+  end
+
+  it "shows twice the detail from left to right in a still image, but not in an animation" do
+    skip "needs Termvas 0.9" unless Termvas::Encoders.const_defined?(:Quadrants)
+    terminal = Class.new(StringIO) { def tty? = true }
+    # Four stripes, one of them narrower than a character.
+    stripes = Tessel::Image.new(8, 5, fill: "#ffffff").fill_rect(1, 0, 1, 5, "#ff0000")
+    env = { "COLORTERM" => "truecolor" }
+    still, moving, enlarged = Array.new(3) { terminal.new }
+    Inlay::TerminalOutput.write(stripes, width: 4, scale: :fit, output: still, env: env)
+    Inlay::TerminalOutput.play([stripes], fps: 1000, width: 4, scale: :fit, output: moving, env: env)
+    Inlay::TerminalOutput.write(stripes, width: 16, output: enlarged, env: env)
+
+    expect(still.string).to include("▌").or include("▐")
+    expect(moving.string).not_to match(/[▌▐]/)
+    lines = enlarged.string.gsub(/\e\[[\d;]*m/, "").split("\r\n")
+    expect([lines.length, lines.map { |line| line.chomp.length }.uniq]).to eq([5, [16]])
   end
 
   it "supports each Termvas image encoder" do

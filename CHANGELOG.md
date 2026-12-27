@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Show images with twice the detail from left to right in terminals without an image protocol, such as Terminal and tmux, with Termvas 0.9.0 or newer. They are drawn with characters that split into two by two pixels, such as `▚`. Set `TERMVAS_PROTOCOL=blocks` for the half blocks of earlier versions. Animations still use half blocks.
+- Draw with `TERMVAS_PROTOCOL=quadrants`, which showed only the summary.
+
 ## [0.7.1] - 2026-12-26
 
 - Raise an error for an unknown `protocol:` in `Inlay.show`. Outside a terminal, a typing mistake went unnoticed.

@@ -2,8 +2,9 @@
 
 module Inlay
   module TerminalOutput
-    PROTOCOLS = %i[kitty iterm2 sixel blocks none].freeze
-    private_constant :PROTOCOLS
+    PROTOCOLS = %i[kitty iterm2 sixel quadrants blocks none].freeze
+    CHARACTERS = %i[quadrants blocks].freeze
+    private_constant :PROTOCOLS, :CHARACTERS
 
     module_function
 
@@ -12,17 +13,21 @@ module Inlay
 
       # Kitty's variable survives inside tmux and GNU screen, which do not pass image sequences on by default.
       selected = (env.key?("TMUX") || env.key?("STY")) && !env.key?("TERMVAS_PROTOCOL") ? :blocks : Termvas::Detector.protocol(env)
-      return :none if selected == :blocks && env.key?("NO_COLOR")
+      return :none if CHARACTERS.include?(selected) && env.key?("NO_COLOR")
 
-      selected
+      # Quadrants show twice the detail of half blocks. Termvas has them since 0.9.
+      selected == :blocks && !env.key?("TERMVAS_PROTOCOL") && Termvas::Encoders.const_defined?(:Quadrants) ? :quadrants : selected
     end
 
     # The width and the height in pixels that an image can take. Without a terminal, one pixel is enough.
     def space(width: nil, height: nil, protocol: nil, output: $stdout, env: ENV)
       selected = (protocol || self.protocol(output: output, env: env)).to_sym
-      raise ArgumentError, "unknown protocol: #{selected}; use :kitty, :iterm2, :sixel, :blocks, or :none" unless PROTOCOLS.include?(selected)
+      raise ArgumentError, "unknown protocol: #{selected}; use :kitty, :iterm2, :sixel, :quadrants, :blocks, or :none" unless PROTOCOLS.include?(selected)
 
-      selected == :none ? [1, 1] : Sizer.space(width: width, height: height, protocol: selected, env: env)
+      return [1, 1] if selected == :none
+
+      space = Sizer.space(width: width, height: height, protocol: selected, env: env)
+      selected == :quadrants ? space.map { |side| side * 2 } : space
     end
 
     def write(image, width: nil, height: nil, scale: :auto, protocol: nil, output: $stdout, env: ENV)
@@ -40,6 +45,8 @@ module Inlay
 
     def play(frames, fps: nil, delays: nil, loops: 1, width: nil, height: nil, scale: :auto, protocol: nil, output: $stdout, env: ENV)
       selected = (protocol || self.protocol(output: output, env: env)).to_sym
+      # Quadrants take longer, which suits an image that stands still.
+      selected = :blocks if selected == :quadrants && !protocol && !env.key?("TERMVAS_PROTOCOL")
       return false unless frames.all? { |frame| drawable?(frame, selected, output: output, env: env) }
 
       kitty_id = next_kitty_id
@@ -71,14 +78,14 @@ module Inlay
 
     def drawable?(image, protocol, output:, env:)
       return false unless enabled?(output: output, env: env) && protocol != :none
-      return false if protocol == :blocks && env.key?("NO_COLOR")
+      return false if CHARACTERS.include?(protocol) && env.key?("NO_COLOR")
 
       (1..Inlay.config.max_source_pixels).cover?(image.width * image.height)
     end
     private_class_method :drawable?
 
     def rows(image, protocol, env:)
-      cell_height = protocol == :blocks ? 2 : Termvas::Terminal.new(input: $stdout, alt_screen: false, env: env).cell_size.last
+      cell_height = CHARACTERS.include?(protocol) ? 2 : Termvas::Terminal.new(input: $stdout, alt_screen: false, env: env).cell_size.last
       (image.height.to_f / cell_height).ceil
     end
     private_class_method :rows
@@ -88,6 +95,8 @@ module Inlay
       case protocol
       when :blocks
         Termvas::Encoders::Blocks.encode(flatten(image).bytes, image.width, image.height).delete_prefix("\e[H").delete_suffix("\r\n")
+      when :quadrants
+        Termvas::Encoders::Quadrants.encode(flatten(image, image.height.ceildiv(2) * 2).bytes, image.width, image.height.ceildiv(2) * 2).delete_prefix("\e[H").delete_suffix("\r\n")
       when :kitty then Termvas::Encoders::Kitty.encode(image.bytes, image.width, image.height, id: kitty_id)
       when :iterm2
         Termvas::Encoders::ITerm2.encode(Tessel::PNG.encode(image), width: image.width, height: image.height).delete_prefix("\e[H")
@@ -96,8 +105,8 @@ module Inlay
     end
     private_class_method :encode
 
-    def flatten(image)
-      Tessel::Image.new(image.width, image.height, fill: Inlay.config.background).blit(image, 0, 0)
+    def flatten(image, height = image.height)
+      Tessel::Image.new(image.width, height, fill: Inlay.config.background).blit(image, 0, 0)
     end
     private_class_method :flatten
 
