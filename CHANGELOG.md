@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Show PGM and PBM files, with the next version of Tessel.
+
 ## [0.8.0] - 2026-12-28
 
 - Play GIF files with up to 500 million pixels in all frames, such as long screen recordings. The limit was 100 million, or 5 seconds of 1280x720. With Flipbook 0.11.0 or newer, `Inlay.show` reads only the first frame, however long the file is.

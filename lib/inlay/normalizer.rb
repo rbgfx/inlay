@@ -175,7 +175,7 @@ module Inlay
     def path_value?(value)
       value.is_a?(Pathname) || (value.is_a?(String) && IMAGE_EXTENSIONS.include?(File.extname(value).downcase))
     end
-    IMAGE_EXTENSIONS = %w[.png .ppm .pnm .bmp .gif .jpg .jpeg .webp].freeze
+    IMAGE_EXTENSIONS = %w[.png .ppm .pgm .pbm .pnm .bmp .gif .jpg .jpeg .webp].freeze
     private_class_method :path_value?
   end
 end
