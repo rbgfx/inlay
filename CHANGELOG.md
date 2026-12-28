@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Show PGM and PBM files, with the next version of Tessel.
+- Raise an error for an unknown `protocol:` in `Inlay.play`, as `Inlay.show` does. It showed only the summary.
 
 ## [0.8.0] - 2026-12-28
 

@@ -21,9 +21,7 @@ module Inlay
 
     # The width and the height in pixels that an image can take. Without a terminal, one pixel is enough.
     def space(width: nil, height: nil, protocol: nil, output: $stdout, env: ENV)
-      selected = (protocol || self.protocol(output: output, env: env)).to_sym
-      raise ArgumentError, "unknown protocol: #{selected}; use :kitty, :iterm2, :sixel, :quadrants, :blocks, or :none" unless PROTOCOLS.include?(selected)
-
+      selected = resolve(protocol, output: output, env: env)
       return [1, 1] if selected == :none
 
       space = Sizer.space(width: width, height: height, protocol: selected, env: env)
@@ -31,20 +29,17 @@ module Inlay
     end
 
     def write(image, width: nil, height: nil, scale: :auto, protocol: nil, output: $stdout, env: ENV)
-      selected = (protocol || self.protocol(output: output, env: env)).to_sym
+      selected = resolve(protocol, output: output, env: env)
       return false unless drawable?(image, selected, output: output, env: env)
 
       image = Sizer.fit(image, width: width, height: height, scale: scale, protocol: selected, env: env)
-      encoded = encode(image, selected, kitty_id: next_kitty_id)
-      return false unless encoded
-
-      output.write(encoded)
+      output.write(encode(image, selected, kitty_id: next_kitty_id))
       output.write("\n")
       true
     end
 
     def play(frames, fps: nil, delays: nil, loops: 1, width: nil, height: nil, scale: :auto, protocol: nil, output: $stdout, env: ENV)
-      selected = (protocol || self.protocol(output: output, env: env)).to_sym
+      selected = resolve(protocol, output: output, env: env)
       # Quadrants take longer, which suits an image that stands still.
       selected = :blocks if selected == :quadrants && !protocol && !env.key?("TERMVAS_PROTOCOL")
       return false unless frames.all? { |frame| drawable?(frame, selected, output: output, env: env) }
@@ -54,8 +49,6 @@ module Inlay
         frame = Sizer.fit(frames[index], width: width, height: height, scale: scale, protocol: selected, env: env)
         cache[index] = [encode(frame, selected, kitty_id: kitty_id), rows(frame, selected, env: env)]
       end
-      return false unless encoded[0].first
-
       rows = encoded[0].last
       output.write("\e[?25l#{"\n" * rows}\e[#{rows}A\e7")
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -75,6 +68,14 @@ module Inlay
       end
       true
     end
+
+    def resolve(protocol, output:, env:)
+      selected = (protocol || self.protocol(output: output, env: env)).to_sym
+      raise ArgumentError, "unknown protocol: #{selected}; use :kitty, :iterm2, :sixel, :quadrants, :blocks, or :none" unless PROTOCOLS.include?(selected)
+
+      selected
+    end
+    private_class_method :resolve
 
     def drawable?(image, protocol, output:, env:)
       return false unless enabled?(output: output, env: env) && protocol != :none

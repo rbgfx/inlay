@@ -32,6 +32,11 @@ RSpec.describe Inlay do
     expect { described_class.normalize({ frames: [Object.new], fps: 10 }) }.to raise_error(TypeError, /Tessel::Image/)
     expect { described_class.normalize({ frames: [image], fps: 0 }) }.to raise_error(TypeError, /positive/)
     expect { described_class.normalize({ frames: [image], fps: Float::INFINITY }) }.to raise_error(TypeError, /positive/)
+    expect { described_class.normalize({ frames: [image], fps: Complex(1, 1) }) }.to raise_error(TypeError, /positive/)
+    expect { described_class.normalize({ frames: [], fps: 10 }) }.to raise_error(ArgumentError, "frames must not be empty")
+    expect { described_class.normalize({ png: 5 }) }.to raise_error(TypeError, "png must be bytes or a callable")
+    expect { described_class.normalize({ svg: 5 }) }.to raise_error(TypeError, "svg must be a String")
+    expect(described_class.displayable?(recursive)).to be(false)
     expect { described_class.normalize({ frames: [image], delays: [0] }) }.to raise_error(TypeError, /delays/)
     expect { described_class.normalize({ frames: [image, image], delays: [0.1] }) }.to raise_error(TypeError, /delays/)
   end
@@ -46,6 +51,35 @@ RSpec.describe Inlay do
     expect { described_class.normalize(Pathname(file.path), allow_path: true) }.to raise_error(Tessel::UnsupportedError)
   ensure
     file&.unlink
+  end
+
+  it "shows what a to_inlay method or an adapter returns, also a path or PNG bytes" do
+    Dir.mktmpdir do |directory|
+      path = File.join(directory, "image.png")
+      image.write(path)
+      object = Struct.new(:to_inlay)
+
+      expect(described_class.normalize(object.new(path), allow_path: true).image.bytes).to eq(image.bytes)
+      expect(described_class.displayable?(object.new(path))).to be(false)
+      expect(described_class.show(object.new({ png: -> { File.binread(path) } }))).to end_with(" 2x1>")
+      expect(described_class.show(object.new({ png: -> { object.new(image) } }))).to end_with(" 2x1>")
+      expect(described_class.normalize(object.new(42)).displayable?).to be(false)
+    end
+    expect { described_class.register(Class.new) }.to raise_error(ArgumentError, "an adapter block is required")
+    expect { described_class.register("Image") { image } }.to raise_error(TypeError, "adapter key must be a Class or Module")
+  end
+
+  it "names the class of an object without a named class" do
+    klass = Class.new
+
+    expect(described_class.show(klass.new)).to eq("##{klass.inspect.sub("#<", "<#<")}>")
+  end
+
+  it "starts with the limits of the README" do
+    config = Inlay::Config.new
+
+    expect([config.enabled, config.max_rows, config.max_pixels, config.max_source_pixels]).to eq([true, 24, 1_048_576, 33_554_432])
+    expect(config.background).to eq([0, 0, 0, 255])
   end
 
   it "shows two images with their difference" do
@@ -95,6 +129,24 @@ RSpec.describe Inlay do
       expect(shown(images.first(4)).first.height).to eq(20)
     end
 
+    it "chooses the rows that show the images largest" do
+      sizes = ->(count, width, height) { shown(Array.new(count) { Tessel::Image.new(width, height, fill: "#ffffff") }).first.then { |sheet| [sheet.width, sheet.height] } }
+
+      expect(sizes.call(5, 20, 20)).to eq([3 * 20 + 2 * 2, 2 * 20 + 2])
+      expect(sizes.call(5, 100, 2)).to eq([100, 5 * 2 + 4 * 2])
+      expect(sizes.call(5, 2, 100)).to eq([5 * 2 + 4 * 2, 100])
+    end
+
+    it "leaves 2% of the width between the images" do
+      widths = [[74, 75], [75, 75]].map { |pair| shown(pair.map { |width| Tessel::Image.new(width, 40) }).first.width }
+
+      expect(widths).to eq([149 + 2, 150 + 3])
+    end
+
+    it "prints the class of an array with an image that only a browser can draw" do
+      expect(described_class.show([image, { svg: "<svg/>" }])).to eq("#<Array>")
+    end
+
     it "enlarges a row of small images like a single one" do
       large = Tessel::Image.new(33, 4)
 
@@ -115,6 +167,7 @@ RSpec.describe Inlay do
         expect([row.width, row.height]).to eq([100 + 3 + 50, 50])
         expect(described_class.show(paths, protocol: :blocks, width: 60)).to eq("#<Array 612x200>")
         expect(shown([paths.first, image], protocol: :blocks, width: 60).first.height).to eq(200)
+        expect(described_class.normalize(paths, allow_path: true).image.height).to eq(200)
       end
     end
 
@@ -124,6 +177,32 @@ RSpec.describe Inlay do
       end
       expect(described_class.displayable?([image])).to be(false)
     end
+  end
+
+  it "enlarges only small images, unless the mode says otherwise" do
+    sizes = lambda do |width, height, scale = :auto|
+      fitted = Inlay::Sizer.fit(Tessel::Image.new(width, height), width: 100, height: 100, scale: scale, protocol: :kitty, env: { "COLUMNS" => "80", "LINES" => "24" })
+      [fitted.width, fitted.height]
+    end
+
+    expect(sizes.call(32, 32)).to eq([96, 96])
+    expect([sizes.call(33, 8), sizes.call(8, 33)]).to eq([[33, 8], [8, 33]])
+    expect([sizes.call(33, 8, :pixel), sizes.call(8, 8, :fit), sizes.call(8, 8, :none)]).to eq([[99, 24], [8, 8], [8, 8]])
+    expect([sizes.call(0, 8), sizes.call(8, 0)]).to eq([[0, 8], [8, 0]])
+    expect { sizes.call(8, 8, :large) }.to raise_error(ArgumentError, "unknown scale mode: large; use auto, fit, pixel, or none")
+    expect { Inlay::Sizer.fit("image") }.to raise_error(TypeError, "expected a Tessel::Image")
+  end
+
+  it "leaves two lines of the terminal free and keeps the shape of the space under the pixel limit" do
+    space = ->(env, protocol = :blocks, **options) { Inlay::Sizer.space(protocol: protocol, env: env, **options) }
+    cells = { "COLUMNS" => "80", "LINES" => "24", "TERMVAS_CELL_WIDTH" => "4096", "TERMVAS_CELL_HEIGHT" => "4096" }
+
+    expect(space.call({ "COLUMNS" => "80", "LINES" => "24" })).to eq([80, 22 * 2])
+    expect(space.call({ "COLUMNS" => "80", "LINES" => "2" })).to eq([80, 2])
+    # 80 by 22 square cells have 1,048,576 pixels when a side of a cell is 24.408 pixels.
+    expect(space.call(cells, :kitty)).to eq([1952, 536])
+    expect { described_class.show(image, width: 0, protocol: :blocks) }.to raise_error(ArgumentError, "display dimensions must be positive")
+    expect { described_class.show(image, height: 0, protocol: :blocks) }.to raise_error(ArgumentError, "display dimensions must be positive")
   end
 
   it "limits and scales pixels while preserving alpha-aware averages" do
@@ -170,7 +249,9 @@ RSpec.describe Inlay do
   end
 
   it "names an unknown protocol even where no image can be drawn" do
-    expect { Inlay.show(image, protocol: :kity) }.to raise_error(ArgumentError, "unknown protocol: kity; use :kitty, :iterm2, :sixel, :quadrants, :blocks, or :none")
+    message = "unknown protocol: kity; use :kitty, :iterm2, :sixel, :quadrants, :blocks, or :none"
+    expect { Inlay.show(image, protocol: :kity) }.to raise_error(ArgumentError, message)
+    expect { Inlay.play({ frames: [image], fps: 10 }, protocol: :kity) }.to raise_error(ArgumentError, message)
   end
 
   it "writes through the selected Termvas encoder only to a TTY" do
