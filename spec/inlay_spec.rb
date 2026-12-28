@@ -194,6 +194,8 @@ RSpec.describe Inlay do
     expect(Inlay::TerminalOutput.protocol(output: output, env: { "KITTY_WINDOW_ID" => "1", "STY" => "1.ttys001" })).to eq(characters)
     expect(Inlay::TerminalOutput.protocol(output: output, env: env.merge("TERMVAS_PROTOCOL" => "blocks"))).to eq(:blocks)
     expect(Inlay::TerminalOutput.protocol(output: output, env: env.merge("TERMVAS_PROTOCOL" => "sixel"))).to eq(:sixel)
+    expect(Inlay::TerminalOutput.protocol(output: output, env: env.merge("NO_COLOR" => "1"))).to eq(:none)
+    expect(Inlay::TerminalOutput.protocol(output: output, env: env.merge("TERMVAS_PROTOCOL" => "sixel", "NO_COLOR" => "1"))).to eq(:sixel)
   end
 
   it "shows twice the detail from left to right in a still image, but not in an animation" do
@@ -211,6 +213,20 @@ RSpec.describe Inlay do
     expect(moving.string).not_to match(/[▌▐]/)
     lines = enlarged.string.gsub(/\e\[[\d;]*m/, "").split("\r\n")
     expect([lines.length, lines.map { |line| line.chomp.length }.uniq]).to eq([5, [16]])
+  end
+
+  it "gives quadrants two pixels for each square one, however an image is scaled" do
+    skip "needs Termvas 0.9" unless Termvas::Encoders.const_defined?(:Quadrants)
+    sizes = lambda do |width, height, scale|
+      %i[blocks quadrants].map { |protocol| Inlay::Sizer.fit(Tessel::Image.new(width, height), width: 40, height: 40, scale: scale, protocol: protocol, env: {}).then { |fitted| [fitted.width, fitted.height] } }
+    end
+    expect(sizes.call(10, 10, :pixel)).to eq([[40, 40], [80, 40]])
+    expect(sizes.call(40, 40, :none)).to eq([[40, 40], [80, 40]])
+    expect(sizes.call(60, 30, :fit)).to eq([[40, 20], [80, 20]])
+    expect(sizes.call(400, 100, :fit)).to eq([[40, 10], [80, 10]])
+    output = Class.new(StringIO) { def tty? = true }.new
+    blocks, quadrants = %i[blocks quadrants].map { |protocol| Inlay::TerminalOutput.space(protocol: protocol, output: output, env: {}) }
+    expect(quadrants).to eq(blocks.map { |side| side * 2 })
   end
 
   it "supports each Termvas image encoder" do
