@@ -16,7 +16,7 @@ module Inlay
       # Two pixels of quadrants take the place of one square pixel.
       detail = protocol.to_sym == :quadrants ? 2 : 1
       pixel_scale = scale == :pixel || (scale == :auto && image.width <= ICON_SIZE && image.height <= ICON_SIZE)
-      max_factor = [width / [image.width, 1].max, height / [image.height, 1].max].min
+      max_factor = [width / image.width, height / image.height].min
       if pixel_scale && max_factor > 1
         return image.scale_nearest(image.width * max_factor * detail, image.height * max_factor)
       end

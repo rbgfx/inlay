@@ -108,8 +108,6 @@ module Inlay
 
       require "flipbook"
       Flipbook if defined?(Flipbook) && Flipbook.respond_to?(:write)
-    rescue LoadError => error
-      raise unless error.path == "flipbook"
     end
     private_class_method :flipbook_writer
   end

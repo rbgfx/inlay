@@ -18,15 +18,12 @@ module Inlay
 
     # A photo can come out smaller than its file, but not smaller than it is shown in the box.
     # With a box, or as a still image, a GIF file comes out as its first frame.
-    def call(object, allow_path: false, seen: {}, box: nil, still: !box.nil?)
-      raise Error, "recursive to_inlay result" if seen[object.object_id]
-
+    def call(object, allow_path: false, box: nil, still: !box.nil?)
       converted = Adapters.convert(object)
-      return Normalized.new(image: converted) if converted.is_a?(Tessel::Image)
-      return from_value(converted, allow_path: allow_path, seen: seen) unless converted.nil?
+      return from_value(converted, allow_path: allow_path) unless converted.nil?
 
-      return from_value(object.to_inlay, allow_path: allow_path, seen: seen.merge(object.object_id => true)) if object.respond_to?(:to_inlay)
-      return from_value(object, allow_path: allow_path, seen: seen) if object.is_a?(Hash)
+      return from_value(object.to_inlay, allow_path: allow_path, source: object) if object.respond_to?(:to_inlay)
+      return from_value(object, allow_path: allow_path) if object.is_a?(Hash)
       return from_path(object, box && reduction([object], box), still: still) if allow_path && path_value?(object)
       return from_list(object, box) if allow_path && object.is_a?(Array)
 
@@ -38,7 +35,6 @@ module Inlay
       return Tessel.decode(normalized.png, max_pixels: Inlay.config.max_source_pixels) if normalized.png.is_a?(String)
       if normalized.png.respond_to?(:call)
         value = normalized.png.call
-        return value if value.is_a?(Tessel::Image)
         return Tessel.decode(value, max_pixels: Inlay.config.max_source_pixels) if value.is_a?(String)
         return call(value).image
       end
@@ -88,13 +84,13 @@ module Inlay
     def columns_for(sizes)
       return sizes.length if sizes.length <= 4
 
-      width, height = sizes.transpose.map { |sides| [sides.max, 1].max }
+      width, height = sizes.transpose.map(&:max)
       (1..sizes.length).max_by { |columns| [2.0 / (columns * width), 1.0 / (sizes.length.ceildiv(columns) * height)].min }
     end
     private_class_method :columns_for
 
-    def from_value(value, allow_path:, seen:)
-      raise Error, "recursive to_inlay result" if seen[value.object_id]
+    def from_value(value, allow_path:, source: nil)
+      raise Error, "recursive to_inlay result" if value.equal?(source)
       return Normalized.new(image: value) if value.is_a?(Tessel::Image)
       return from_path(value) if allow_path && path_value?(value)
       return Normalized.new unless value.is_a?(Hash)

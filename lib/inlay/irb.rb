@@ -19,8 +19,7 @@ module Inlay
 
       def install
         mode = IRB.conf[:INSPECT_MODE]
-        selected = mode.is_a?(IRB::Inspector) ? mode : IRB::Inspector::INSPECTORS[mode] || IRB::Inspector::INSPECTORS[mode.to_s] || IRB::Inspector::INSPECTORS[:p]
-        return false unless selected
+        selected = mode.is_a?(IRB::Inspector) ? mode : IRB::Inspector::INSPECTORS[mode] || IRB::Inspector::INSPECTORS[:p]
 
         IRB.singleton_class.prepend(Setup)
         unless @wrapper && mode.equal?(@wrapper)
