@@ -1,8 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [0.9.0] - 2026-12-30
 
-- Show PGM and PBM files, with the next version of Tessel.
+- Show PGM and PBM files, with Tessel 0.7.0 or newer.
 - Raise an error for an unknown `protocol:` in `Inlay.play`, as `Inlay.show` does. It showed only the summary.
 - Print results in other sessions of IRB and Pry after `irb_uninstall!` and `Inlay::PryIntegration.uninstall`. Every result raised an error there.
 
