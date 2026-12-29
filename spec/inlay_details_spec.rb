@@ -16,6 +16,18 @@ RSpec.describe "Details of Inlay" do
     expect(Inlay.protocol).to eq(:kitty)
   end
 
+  it "compares images by their paths" do
+    Dir.mktmpdir do |directory|
+      paths = %w[before after].map { |name| File.join(directory, "#{name}.png") }
+      File.binwrite(paths[0], Tessel::PNG.encode(image))
+      File.binwrite(paths[1], Tessel::PNG.encode(Tessel::Image.new(2, 1, fill: "#ff0000")))
+
+      allow($stdout).to receive(:puts)
+
+      expect(Inlay.diff(*paths, protocol: :none)).to eq("1 differing pixels in 1,0,1,1")
+    end
+  end
+
   it "takes the number of loops as text" do
     allow(Inlay::TerminalOutput).to receive(:play).and_return(true)
     Inlay.play({ frames: [image], fps: 5 }, loops: "3")
@@ -206,6 +218,17 @@ RSpec.describe "Details of Inlay" do
   describe "IRuby" do
     let(:integration) { Inlay::IRubyIntegration }
 
+    it "leaves the bundle to a class that makes its own" do
+      own = Class.new { def to_iruby_mimebundle(include: []) = [{ "text/plain" => include.join }, {}] }
+      own.prepend(integration::MimeBundle)
+
+      expect(own.new.to_iruby_mimebundle(include: ["a"])).to eq([{ "text/plain" => "a" }, {}])
+    end
+
+    it "shows a drawing as SVG" do
+      expect(IRuby::Display.display({ svg: "<svg/>" }, format: "image/svg+xml")).to include("image/svg+xml" => "<svg/>")
+    end
+
     it "makes only the formats that it is asked for" do
       bytes = Tessel::PNG.encode(image)
       chart = { svg: "<svg/>", png: -> { bytes } }
@@ -229,6 +252,35 @@ RSpec.describe "Details of Inlay" do
       ids = output.string.scan(/i=(\d+)/).flatten
 
       expect([ids.length, ids.first(4).uniq.length, ids.uniq.length]).to eq([5, 1, 2])
+    end
+
+    it "leaves the prompt below the last row of an animation" do
+      { 1 => 1, 2 => 1, 3 => 2, 4 => 2, 5 => 3 }.each do |height, rows|
+        output.truncate(output.rewind)
+        terminal.play([Tessel::Image.new(2, height)], fps: 5, scale: :none, protocol: :blocks, output: output, env: {})
+
+        expect(output.string).to start_with("\e[?25l#{"\n" * rows}\e[#{rows}A\e7\e8")
+        expect(output.string).to end_with(rows == 1 ? "\e[0m\e8\r\n\e[?25h" : "\e[0m\e8\e[#{rows - 1}B\r\n\e[?25h")
+      end
+    end
+
+    it "plays quadrants only when they are chosen" do
+      skip "needs Termvas 0.9" unless Termvas::Encoders.const_defined?(:Quadrants)
+
+      # Quadrants keep all eight columns in a width of four characters, and fill the lower half of the only row.
+      row = (0...8).flat_map { |x| [x * 30, 0, 255 - (x * 30), 255] }.pack("C*")
+      wide = Tessel::Image.from_rgba(8, 3, row * 3)
+      drawn = lambda do |env = {}, **options|
+        output.truncate(output.rewind)
+        terminal.play([wide], fps: 5, width: 4, output: output, env: env, **options)
+        output.string[/\e8(.*?)\e8/m, 1]
+      end
+      half = Inlay::Sizer.fit(wide, width: 4, env: {})
+      blocks = Termvas::Encoders::Blocks.encode(half.bytes, 4, 1).delete_prefix("\e[H").delete_suffix("\r\n")
+      full = Tessel::Image.new(8, 2, fill: Inlay.config.background).blit(Tessel::Image.from_rgba(8, 1, row), 0, 0)
+      quadrants = Termvas::Encoders::Quadrants.encode(full.bytes, 8, 2).delete_prefix("\e[H").delete_suffix("\r\n")
+
+      expect([drawn.call, drawn.call(protocol: :quadrants), drawn.call({ "TERMVAS_PROTOCOL" => "quadrants" })]).to eq([blocks, quadrants, quadrants])
     end
 
     it "keeps Kitty ids inside 31 bits" do
