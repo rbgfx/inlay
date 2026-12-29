@@ -11,7 +11,8 @@ module Inlay
       def install
         return true if Pry.config.print.equal?(@wrapper)
 
-        @original = Pry.config.print
+        # Other sessions can still use the printer after it is uninstalled.
+        original = @original = Pry.config.print
         @wrapper = proc do |output, value, pry_instance|
           begin
             ImageInspection.install
@@ -19,7 +20,7 @@ module Inlay
           rescue StandardError
             # Preserve Pry's configured printer if image rendering fails.
           end
-          @original.call(output, value, pry_instance)
+          original.call(output, value, pry_instance)
         end
         Pry.config.print = @wrapper
         true
