@@ -264,6 +264,12 @@ RSpec.describe "Details of Inlay" do
       end
     end
 
+    it "plays with the images of a terminal that has them" do
+      terminal.play([image], fps: 5, output: output, env: { "TERM" => "xterm-kitty" })
+
+      expect(output.string).to include("\e_G")
+    end
+
     it "plays quadrants only when they are chosen" do
       skip "needs Termvas 0.9" unless Termvas::Encoders.const_defined?(:Quadrants)
 
